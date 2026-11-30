@@ -5,7 +5,11 @@ import { Contribution } from '@/types/Contribution'
 import { AuthorityOrganization } from '@/types/AuthorityOrganization'
 import { AuthorityOrganizationIdentifier } from '@/types/AuthorityOrganizationIdentifier'
 import { Person } from '@/types/Person'
-import { hasHalRecognisedAffiliation } from './halDepositGates'
+import {
+  hasHalRecognisedAffiliation,
+  personDepositBlockers,
+} from './halDepositGates'
+import { PersonIdentifier } from '@/types/PersonIdentifier'
 
 const docWithOrg = (orgIdType: string | null) => {
   const person = new Person('p', false, null, 'A', 'A', 'B')
@@ -49,5 +53,35 @@ describe('hasHalRecognisedAffiliation', () => {
 
   it('rejects an org with no identifiers', () => {
     expect(hasHalRecognisedAffiliation(docWithOrg(null))).toBe(false)
+  })
+})
+
+describe('personDepositBlockers', () => {
+  const withIdentifiers = (types: string[]) =>
+    new Person(
+      'p',
+      false,
+      null,
+      'A B',
+      'A',
+      'B',
+      types.map((type) => new PersonIdentifier(type as never, `v-${type}`)),
+    )
+
+  it('reports nothing when the idHAL and the HAL login are present', () => {
+    expect(
+      personDepositBlockers(withIdentifiers(['idhals', 'hal_login']), false),
+    ).toEqual([])
+  })
+
+  it('reports the missing idHAL and HAL login', () => {
+    expect(personDepositBlockers(withIdentifiers([]), false)).toEqual([
+      'missing_idhal',
+      'missing_hal_login',
+    ])
+  })
+
+  it('waives the HAL login for an unauthenticated deposit', () => {
+    expect(personDepositBlockers(withIdentifiers(['idhali']), true)).toEqual([])
   })
 })

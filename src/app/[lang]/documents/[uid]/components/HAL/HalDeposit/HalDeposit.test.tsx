@@ -14,6 +14,8 @@ import { AuthorityOrganization } from '@/types/AuthorityOrganization'
 import { AuthorityOrganizationIdentifier } from '@/types/AuthorityOrganizationIdentifier'
 import { Person } from '@/types/Person'
 import { PersonIdentifier } from '@/types/PersonIdentifier'
+import { OrganizationUnit } from '@/types/OrganizationUnit'
+import { OrganizationCategory, OrganizationGenericType } from '@prisma/client'
 import HalDeposit from './HalDeposit'
 
 jest.mock('@/stores/global_store', () => ({
@@ -21,8 +23,9 @@ jest.mock('@/stores/global_store', () => ({
   default: jest.fn(),
 }))
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }))
+const mockPush = jest.fn()
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useParams: () => ({ lang: 'en', uid: 'doc' }),
 }))
 const mockCan = jest.fn()
@@ -43,13 +46,16 @@ const withIdentifiers = (types: string[]) =>
     'A',
     'B',
     types.map((type) => new PersonIdentifier(type as never, `v-${type}`)),
+    [],
+    'person',
+    'p-slug',
   )
 
 /** Holds both HAL identifiers, so every gate is open and the form is what renders. */
 const person = withIdentifiers(['idhals', 'hal_login'])
 
 /** Swapped in per test; defaults to the fully-identified person. */
-let perspectivePerson: Person = person
+let perspectivePerson: Person | OrganizationUnit = person
 
 const org = new AuthorityOrganization(
   'org',
@@ -245,5 +251,53 @@ describe('HalDeposit HAL identifier gates', () => {
 
     expect(screen.queryByText(/A HAL login is necessary/i)).toBeNull()
     expect(screen.getByLabelText(/HAL domains/i)).toBeInTheDocument()
+  })
+})
+
+describe('HalDeposit on a structure perspective', () => {
+  const structure = new OrganizationUnit(
+    'unit-1',
+    'U1',
+    [new Literal('Unit 1', 'en')],
+    [],
+    OrganizationCategory.research_unit,
+    OrganizationGenericType.unit,
+  )
+  const savedFilter = process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER
+
+  beforeEach(() => {
+    perspectivePerson = structure
+    // No roles filter: the contributor's (empty) roles always match
+    process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER = ''
+  })
+
+  afterEach(() => {
+    if (savedFilter !== undefined) {
+      process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER = savedFilter
+    }
+  })
+
+  it('lists the eligible contributors instead of the form', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderDeposit()
+
+    expect(
+      screen.getByText(/You must be on the perspective of a contributor/i),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText(/HAL domains/i)).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: /A B/ }))
+    expect(mockPush).toHaveBeenCalledWith(
+      '/en/documents/doc?tab=add_in_hal&perspective=p-slug',
+    )
+  })
+
+  it('explains when no contributor is eligible', () => {
+    mockCan.mockReturnValue(false)
+    renderDeposit()
+
+    expect(
+      screen.getByText(/None of the contributors of this publication/i),
+    ).toBeInTheDocument()
   })
 })

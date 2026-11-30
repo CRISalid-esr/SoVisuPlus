@@ -2325,6 +2325,22 @@ msgstr "Remplacé"
 msgid "hal_deposit_status_submitted_on"
 msgstr "Déposé le"
 
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositContributorPicker.tsx:17
+msgid "hal_deposit_structure_blocker_missing_hal_login"
+msgstr "Ce contributeur ne s'est pas encore authentifié auprès de HAL et vous n'avez pas les droits suffisants pour réaliser un dépôt sans son login"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositContributorPicker.tsx:20
+msgid "hal_deposit_structure_blocker_missing_idhal"
+msgstr "Ajout d'un idHAL nécessaire"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositContributorPicker.tsx:37
+msgid "hal_deposit_structure_no_eligible_contributor"
+msgstr "Aucun contributeur de cette publication ne fait partie de votre périmètre de dépôt. Le dépôt dans HAL doit être réalisé au nom d'un contributeur."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositContributorPicker.tsx:45
+msgid "hal_deposit_structure_select_contributor"
+msgstr "Vous devez être sur la perspective d'un contributeur de cette publication pour réaliser le dépôt. Veuillez en sélectionner un parmi la liste ci-dessous."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:884
 msgid "hal_deposit_supervisor_none"
 msgstr "Aucun contributeur n'a le rôle requis pour ce champ. Veuillez ajouter ou désigner un contributeur avec le rôle approprié dans l'onglet Auteurs."

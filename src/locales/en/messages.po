@@ -2325,6 +2325,22 @@ msgstr "Replaced"
 msgid "hal_deposit_status_submitted_on"
 msgstr "Submitted on"
 
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositContributorPicker.tsx:17
+msgid "hal_deposit_structure_blocker_missing_hal_login"
+msgstr "This contributor has not yet authenticated with HAL and you do not have sufficient rights to make a deposit without their login"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositContributorPicker.tsx:20
+msgid "hal_deposit_structure_blocker_missing_idhal"
+msgstr "An idHAL must be added"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositContributorPicker.tsx:37
+msgid "hal_deposit_structure_no_eligible_contributor"
+msgstr "None of the contributors of this publication is within your deposit perimeter. A HAL deposit must be made on behalf of a contributor."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositContributorPicker.tsx:45
+msgid "hal_deposit_structure_select_contributor"
+msgstr "You must be on the perspective of a contributor of this publication to make the deposit. Please select one from the list below."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:884
 msgid "hal_deposit_supervisor_none"
 msgstr "No contributor has the required role for this field. Please add or tag a contributor with the relevant role in the Authors tab."

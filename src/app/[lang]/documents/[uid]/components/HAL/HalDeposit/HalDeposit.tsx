@@ -32,7 +32,6 @@ import { CustomCard } from '@/components/Card'
 import useStore from '@/stores/global_store'
 import { ExtendedLanguageCode } from '@/types/ExtendLanguageCode'
 import { BibliographicPlatform } from '@/types/BibliographicPlatform'
-import { PersonIdentifierType } from '@/types/PersonIdentifier'
 import { isPerson } from '@/types/Person'
 import type { Document as DocumentClass } from '@/types/Document'
 import {
@@ -63,8 +62,14 @@ import {
   labelOf,
 } from './halDepositOptions'
 import { HalDepositStatusPanel } from './HalDepositStatusPanel'
-import { hasHalRecognisedAffiliation } from './halDepositGates'
+import {
+  hasHalRecognisedAffiliation,
+  personDepositBlockers,
+} from './halDepositGates'
 import { AttachedFileRow, AttachedFile } from './AttachedFileRow'
+import { HalDepositContributorPicker } from './HalDepositContributorPicker'
+import { eligibleDepositContributors } from './eligibleDepositContributors'
+import { perspectiveRolesFilter } from '@/utils/perspectiveRolesFilter'
 
 type Step = 'form' | 'review'
 
@@ -223,16 +228,14 @@ export default function HalDeposit() {
   const canDepositUnauthenticated =
     !!perspectivePerson &&
     ability.can(PermissionAction.deposit_hal_unauthenticated, perspectivePerson)
-  const hasIdhal =
-    !!perspectivePerson &&
-    (perspectivePerson.hasIdentifier(PersonIdentifierType.idhals) ||
-      perspectivePerson.hasIdentifier(PersonIdentifierType.idhali))
+  const blockers = perspectivePerson
+    ? personDepositBlockers(perspectivePerson, canDepositUnauthenticated)
+    : []
+  const hasIdhal = !!perspectivePerson && !blockers.includes('missing_idhal')
   // The two legs are reported separately: they are fixed on different parts of My Account, and a
   // single conflated message made a missing hal_login look like a missing idHAL during testing.
   const hasHalLogin =
-    canDepositUnauthenticated ||
-    (!!perspectivePerson &&
-      perspectivePerson.hasIdentifier(PersonIdentifierType.hal_login))
+    !!perspectivePerson && !blockers.includes('missing_hal_login')
 
   const hasHalRecord = selectedDocument.records.some(
     (r) => r.platform === BibliographicPlatform.HAL,
@@ -245,7 +248,25 @@ export default function HalDeposit() {
     )
   }
 
-  if (!perspectiveUid) return null
+  // Structure perspective: SWORD deposits on behalf of a person, so the user
+  // switches to an eligible contributor's perspective on this same tab.
+  if (!perspectiveUid) {
+    return wrap(
+      <HalDepositContributorPicker
+        contributors={eligibleDepositContributors(
+          selectedDocument,
+          ability,
+          perspectiveRolesFilter(),
+        )}
+        lang={lang}
+        onSelect={(contributor) =>
+          router.push(
+            `/${lang}/documents/${uid}?tab=add_in_hal&perspective=${encodeURIComponent(contributor.slug ?? '')}`,
+          )
+        }
+      />,
+    )
+  }
 
   // Shared chrome for both HAL-identifier gates: the message differs, the remedy does not.
   const halIdentifierGate = (message: React.ReactNode) =>
