@@ -1015,7 +1015,8 @@ export class DocumentDAO extends AbstractDAO {
   /**
    * Per-document facts needed by the research-structures directory KPIs:
    * contributor person ids, OA statuses and HAL-record presence of every
-   * document published since the cutoff.
+   * document whose publication period ends on or after the cutoff, as the
+   * date filter of the publications list does.
    */
   public async fetchDocumentStatsSince(cutoff: Date): Promise<
     {
@@ -1027,7 +1028,7 @@ export class DocumentDAO extends AbstractDAO {
     }[]
   > {
     const documents = await this.prismaClient.document.findMany({
-      where: { publicationDateStart: { gte: cutoff } },
+      where: { publicationDateEnd: { gte: cutoff } },
       select: {
         id: true,
         oaStatus: true,

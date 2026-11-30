@@ -33,6 +33,7 @@ import {
   hasWiderThanSelfPersonScope,
 } from '@/app/auth/ability'
 import useStore from '@/stores/global_store'
+import { directoryKpiCutoff } from '@/utils/directoryKpiCutoff'
 import { Localization } from '@/types/Localization'
 import { ExtendedLanguageCode } from '@/types/ExtendLanguageCode'
 import {
@@ -326,9 +327,15 @@ const StructureMembersTable = ({ structureUid }: { structureUid: string }) => {
                   cursor: 'pointer',
                   '&:hover': { textDecoration: 'underline' },
                 }}
-                onClick={() =>
-                  router.push(`/${lang}/documents?perspective=${member.slug}`)
-                }
+                onClick={() => {
+                  // Same period as the displayed count, every other filter reset
+                  const params = new URLSearchParams({
+                    perspective: member.slug!,
+                    from: directoryKpiCutoff().toISOString().slice(0, 10),
+                    resetFilters: 'true',
+                  })
+                  router.push(`/${lang}/documents?${params}`)
+                }}
               >
                 {member.publicationsCount.toLocaleString(lang)}
               </Typography>
