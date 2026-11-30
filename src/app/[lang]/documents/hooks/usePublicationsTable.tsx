@@ -531,14 +531,18 @@ export const usePublicationsTable = (
       ? rawStructures
       : [rawStructures]
     const years = searchParams.get('years')
-    if (structures && years) {
+    // Open-ended period starting on an exact day (YYYY-MM-DD)
+    const from = searchParams.get('from')
+    if (years || from) {
       setStructuresFilter(structures)
       const formattedYears = years
-        .split(',')
-        .map((year) => dayjs(year, 'YYYY', true))
-        .map((date, index) =>
-          index === 0 ? date.startOf('year') : date.endOf('year'),
-        )
+        ? years
+            .split(',')
+            .map((year) => dayjs(year, 'YYYY', true))
+            .map((date, index) =>
+              index === 0 ? date.startOf('year') : date.endOf('year'),
+            )
+        : [dayjs(from, 'YYYY-MM-DD', true)]
       const contributor = searchParams.get('contributor')
       const concepts: ConceptFilter[] = JSON.parse(
         searchParams.get('concepts') || '[]',
@@ -561,6 +565,7 @@ export const usePublicationsTable = (
       }
       const params = new URLSearchParams(searchParams.toString())
       params.delete('years')
+      params.delete('from')
       params.delete('structures')
       params.delete('resetFilters')
       params.delete('contributor')

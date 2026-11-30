@@ -11,6 +11,7 @@ import { createFuzzyScorer } from '@/utils/fuzzySearch/fuzzySearch'
 import { OrganizationDirectoryEntry } from '@/types/OrganizationDirectory'
 import { computeEffectiveHidden } from '@/lib/services/organizationVisibility'
 import { runInTransaction } from '@/lib/daos/transaction'
+import { directoryKpiCutoff } from '@/utils/directoryKpiCutoff'
 import { Literal } from '@/types/Literal'
 import { AuthzContext } from '@/types/authz'
 import { PermissionAction } from '@/types/Permission'
@@ -35,8 +36,6 @@ const OPEN_ACCESS_STATUSES: OAStatus[] = [
   OAStatus.BRONZE,
   OAStatus.HYBRID,
 ]
-
-const DIRECTORY_KPI_MONTHS = 24
 
 const SUBDIVISION_CATEGORIES: OrganizationCategory[] = [
   OrganizationCategory.institution_subdivision,
@@ -177,8 +176,7 @@ export class OrganizationUnitService {
   async getDirectory({
     includeHidden = false,
   }: { includeHidden?: boolean } = {}): Promise<OrganizationDirectoryEntry[]> {
-    const cutoff = new Date()
-    cutoff.setMonth(cutoff.getMonth() - DIRECTORY_KPI_MONTHS)
+    const cutoff = directoryKpiCutoff()
 
     const documentDAO = new DocumentDAO()
     const [units, membershipPairs, documentStats] = await Promise.all([
@@ -376,10 +374,8 @@ export class OrganizationUnitService {
     }
 
     if (members.length > 0) {
-      const cutoff = new Date()
-      cutoff.setMonth(cutoff.getMonth() - DIRECTORY_KPI_MONTHS)
       const documentStats = await new DocumentDAO().fetchDocumentStatsSince(
-        cutoff,
+        directoryKpiCutoff(),
       )
       const statsByPersonId = new Map<
         number,

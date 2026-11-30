@@ -87,6 +87,7 @@ describe('OrganizationUnitService.getDirectory (integration)', () => {
       data: {
         uid: 'doc-recent',
         publicationDateStart: recentDate,
+        publicationDateEnd: recentDate,
         oaStatus: 'GREEN',
         contributions: { create: [{ personId: person.id, roles: ['aut'] }] },
         records: {
@@ -105,10 +106,35 @@ describe('OrganizationUnitService.getDirectory (integration)', () => {
       data: {
         uid: 'doc-old',
         publicationDateStart: oldDate,
+        publicationDateEnd: oldDate,
         oaStatus: 'CLOSED',
         contributions: { create: [{ personId: person.id, roles: ['aut'] }] },
       },
     })
+  })
+
+  it('counts a document whose publication period overlaps the cutoff', async () => {
+    // e.g. a year-only date starting before the cutoff and ending after it
+    const start = new Date()
+    start.setMonth(start.getMonth() - 25)
+    const end = new Date()
+    end.setMonth(end.getMonth() - 23)
+    const person = await prisma.person.findUniqueOrThrow({
+      where: { uid: 'p-1' },
+    })
+    await prisma.document.create({
+      data: {
+        uid: 'doc-overlap',
+        publicationDateStart: start,
+        publicationDateEnd: end,
+        oaStatus: 'CLOSED',
+        contributions: { create: [{ personId: person.id, roles: ['aut'] }] },
+      },
+    })
+
+    const directory = await service.getDirectory()
+    const ru1 = directory.find((entry) => entry.uid === 'local-ru1')!
+    expect(ru1.publicationsCount).toBe(2)
   })
 
   it('computes perimeter KPIs over the last 24 months', async () => {
@@ -262,6 +288,7 @@ describe('OrganizationUnitService.getStructureMembers (integration)', () => {
       data: {
         uid: 'doc-elodie',
         publicationDateStart: recentDate,
+        publicationDateEnd: recentDate,
         oaStatus: 'GREEN',
         contributions: { create: [{ personId: elodie.id, roles: ['aut'] }] },
         records: {
