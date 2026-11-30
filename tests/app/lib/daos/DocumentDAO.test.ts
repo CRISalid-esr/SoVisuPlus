@@ -783,7 +783,7 @@ describe('DocumentDAO Integration Tests', () => {
   describe('fetchDocuments fuzzy text search', () => {
     const savedEnv = {
       publicationList: process.env.PUBLICATION_LIST_ROLES_FILTER,
-      perspective: process.env.PERSPECTIVE_ROLES_FILTER,
+      perspective: process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER,
     }
     const jean = new Person(
       'p-dupont',
@@ -859,12 +859,12 @@ describe('DocumentDAO Integration Tests', () => {
 
     beforeAll(() => {
       process.env.PUBLICATION_LIST_ROLES_FILTER = ''
-      process.env.PERSPECTIVE_ROLES_FILTER = ''
+      process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER = ''
     })
 
     afterAll(() => {
       process.env.PUBLICATION_LIST_ROLES_FILTER = savedEnv.publicationList
-      process.env.PERSPECTIVE_ROLES_FILTER = savedEnv.perspective
+      process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER = savedEnv.perspective
     })
 
     beforeEach(async () => {
