@@ -118,16 +118,17 @@ const mockPrisma = new PrismaClient()
 describe('DocumentDAO', () => {
   let documentDAO: DocumentDAO
   beforeEach(() => {
-    process.env.PUBLICATION_LIST_ROLES_FILTER = '["editor","reviewer"]'
-    process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER = '["author","co-author"]'
+    process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER =
+      '["editor","reviewer"]'
+    process.env.PERSPECTIVE_ROLES_FILTER = '["author","co-author"]'
     process.env.NEXT_PUBLIC_SUPPORTED_LOCALES = 'en,fr'
     jest.clearAllMocks()
     documentDAO = new DocumentDAO()
   })
 
   afterAll(() => {
-    process.env.PUBLICATION_LIST_ROLES_FILTER = ''
-    process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER = ''
+    process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = ''
+    process.env.PERSPECTIVE_ROLES_FILTER = ''
     process.env.NEXT_PUBLIC_SUPPORTED_LOCALES = ''
   })
 

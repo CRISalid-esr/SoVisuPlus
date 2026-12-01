@@ -19,7 +19,6 @@ import { ConceptDAO } from '@/lib/daos/ConceptDAO'
 import { ConceptJson } from '@/types/Concept'
 import { LocRelatorHelper } from '@/types/LocRelator'
 import { parseStrArrayEnvVar } from '@/utils/parseStrArrayEnvVar'
-import { perspectiveRolesFilter } from '@/utils/perspectiveRolesFilter'
 import QueryMode = Prisma.QueryMode
 import { PublicationIdentifier } from '@/types/PublicationIdentifier'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library'
@@ -566,10 +565,12 @@ export class DocumentDAO extends AbstractDAO {
     })
 
     const publicationListRolesFilter = parseStrArrayEnvVar(
-      process.env.PUBLICATION_LIST_ROLES_FILTER,
+      process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER,
     )
 
-    const perspectiveRoles = perspectiveRolesFilter()
+    const perspectiveRolesFilter: string[] = parseStrArrayEnvVar(
+      process.env.PERSPECTIVE_ROLES_FILTER,
+    )
 
     let where: Prisma.DocumentWhereInput = {}
     const contributionFilters: Prisma.DocumentWhereInput[] = []
@@ -867,8 +868,8 @@ export class DocumentDAO extends AbstractDAO {
             person: {
               uid: { in: contributorUids },
             },
-            ...(perspectiveRoles.length > 0 && {
-              roles: { hasSome: perspectiveRoles },
+            ...(perspectiveRolesFilter.length > 0 && {
+              roles: { hasSome: perspectiveRolesFilter },
             }),
           },
         },
@@ -1056,7 +1057,9 @@ export class DocumentDAO extends AbstractDAO {
   private dashboardDocumentsWhere(
     contributorUids: string[],
   ): Prisma.DocumentWhereInput {
-    const perspectiveRoles = perspectiveRolesFilter()
+    const perspectiveRolesFilter: string[] = parseStrArrayEnvVar(
+      process.env.PERSPECTIVE_ROLES_FILTER,
+    )
     return {
       publicationDateStart: { not: null },
       contributions: {
@@ -1064,8 +1067,8 @@ export class DocumentDAO extends AbstractDAO {
           person: {
             uid: { in: contributorUids },
           },
-          ...(perspectiveRoles.length > 0 && {
-            roles: { hasSome: perspectiveRoles },
+          ...(perspectiveRolesFilter.length > 0 && {
+            roles: { hasSome: perspectiveRolesFilter },
           }),
         },
       },

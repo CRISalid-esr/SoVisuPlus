@@ -5,7 +5,7 @@ import type { Document } from '@/types/Document'
 import type { Person } from '@/types/Person'
 import type { AuthorizationProperties } from '@/types/authorizable'
 import { PermissionAction } from '@/types/Permission'
-import { contributionMatchesPerspectiveRoles } from '@/utils/perspectiveRolesFilter'
+import { contributionMatchesRoles } from '@/utils/contributionMatchesRoles'
 import {
   personDepositBlockers,
   type PersonDepositBlocker,
@@ -46,8 +46,8 @@ export type EligibleDepositContributor = {
 }
 
 /**
- * Contributors the user may deposit on behalf of, restricted to those whose
- * publication list contains the document (same roles filter as the list).
+ * Contributors the user may deposit on behalf of, restricted to those shown
+ * on the publication (publication list roles filter).
  * People without a slug are left out: their perspective cannot be opened.
  * Contributors the deposit form won't block come first, then by name.
  */
@@ -60,7 +60,7 @@ export const eligibleDepositContributors = (
   for (const contribution of document.contributions ?? []) {
     const person = contribution.person
     if (!person?.slug || eligible.has(person.uid)) continue
-    if (!contributionMatchesPerspectiveRoles(contribution.roles, rolesFilter)) {
+    if (!contributionMatchesRoles(contribution.roles, rolesFilter)) {
       continue
     }
     if (!canDepositFor(ability, person)) continue

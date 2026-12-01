@@ -263,17 +263,17 @@ describe('HalDeposit on a structure perspective', () => {
     OrganizationCategory.research_unit,
     OrganizationGenericType.unit,
   )
-  const savedFilter = process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER
+  const savedFilter = process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER
 
   beforeEach(() => {
     perspectivePerson = structure
     // No roles filter: the contributor's (empty) roles always match
-    process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER = ''
+    process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = ''
   })
 
   afterEach(() => {
     if (savedFilter !== undefined) {
-      process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER = savedFilter
+      process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = savedFilter
     }
   })
 

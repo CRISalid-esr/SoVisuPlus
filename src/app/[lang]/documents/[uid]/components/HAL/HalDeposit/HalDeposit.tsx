@@ -69,7 +69,7 @@ import {
 import { AttachedFileRow, AttachedFile } from './AttachedFileRow'
 import { HalDepositContributorPicker } from './HalDepositContributorPicker'
 import { eligibleDepositContributors } from './eligibleDepositContributors'
-import { perspectiveRolesFilter } from '@/utils/perspectiveRolesFilter'
+import { publicationListRolesFilter } from '@/utils/publicationListRolesFilter'
 
 type Step = 'form' | 'review'
 
@@ -256,7 +256,7 @@ export default function HalDeposit() {
         contributors={eligibleDepositContributors(
           selectedDocument,
           ability,
-          perspectiveRolesFilter(),
+          publicationListRolesFilter(),
         )}
         lang={lang}
         onSelect={(contributor) =>

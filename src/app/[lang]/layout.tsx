@@ -71,8 +71,8 @@ const RootLayout = async ({ params, children }: Props) => {
             NEXT_PUBLIC_TERMS_PAGE_URL: process.env.NEXT_PUBLIC_TERMS_PAGE_URL,
             NEXT_PUBLIC_HELP_URL: process.env.NEXT_PUBLIC_HELP_URL,
             NEXT_PUBLIC_HELP_LINK_TYPE: process.env.NEXT_PUBLIC_HELP_LINK_TYPE,
-            NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER:
-              process.env.NEXT_PUBLIC_PERSPECTIVE_ROLES_FILTER,
+            NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER:
+              process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER,
           }}
         />
         <ChatConfigInjector
