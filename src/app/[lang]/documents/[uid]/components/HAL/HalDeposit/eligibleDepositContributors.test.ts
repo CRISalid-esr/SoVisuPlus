@@ -155,15 +155,15 @@ describe('eligibleDepositContributors', () => {
     )
   })
 
-  it('excludes a contributor without slug', () => {
+  it('keeps a contributor without slug', () => {
     const doc = documentWith([
       new Contribution(person('p-1', 'Member', true, null), author),
     ])
     expect(
       eligibleDepositContributors(doc, abilityWithScopes([unitScope]), [
         'author',
-      ]),
-    ).toEqual([])
+      ]).map((c) => c.person.uid),
+    ).toEqual(['p-1'])
   })
 
   it('lists a contributor once even with several contributions', () => {

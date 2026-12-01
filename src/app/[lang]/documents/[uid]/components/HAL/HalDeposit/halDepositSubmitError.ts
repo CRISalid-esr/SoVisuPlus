@@ -53,6 +53,8 @@ export const describeHalDepositFailure = (
     // ─── Eligibility (shared with the form gates) ────────────────────────────
     case 'type_not_depositable':
       return t`hal_deposit_error_type_not_depositable`
+    case 'person_not_contributor':
+      return t`hal_deposit_error_person_not_contributor`
     case 'missing_identifiers':
       return t`hal_deposit_gate_no_idhal`
     case 'missing_publication_date':

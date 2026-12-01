@@ -106,6 +106,27 @@ describe('POST /api/hal/deposits', () => {
     )
   })
 
+  it('passes the publication list roles filter to eligibility', async () => {
+    const saved = process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER
+    process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = '["author "]'
+    try {
+      await POST(buildRequest(basePayload))
+      expect(mockValidate).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        'ART',
+        expect.objectContaining({ contributorRolesFilter: ['author'] }),
+      )
+    } finally {
+      if (saved === undefined) {
+        delete (process.env as Partial<NodeJS.ProcessEnv>)
+          .NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER
+      } else {
+        process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = saved
+      }
+    }
+  })
+
   it('returns 400 with the reason when the document is ineligible', async () => {
     mockValidate.mockReturnValue({ ok: false, reason: 'missing_journal' })
     const res = await POST(buildRequest(basePayload))

@@ -41,15 +41,14 @@ export const canDepositForStructure = (
 
 export type EligibleDepositContributor = {
   person: Person
-  /** What will block the deposit form once on this person's perspective. */
+  /** What would block a deposit on this person's behalf. */
   blockers: PersonDepositBlocker[]
 }
 
 /**
  * Contributors the user may deposit on behalf of, restricted to those shown
  * on the publication (publication list roles filter).
- * People without a slug are left out: their perspective cannot be opened.
- * Contributors the deposit form won't block come first, then by name.
+ * Contributors a deposit would not be blocked for come first, then by name.
  */
 export const eligibleDepositContributors = (
   document: Document,
@@ -59,7 +58,7 @@ export const eligibleDepositContributors = (
   const eligible = new Map<string, EligibleDepositContributor>()
   for (const contribution of document.contributions ?? []) {
     const person = contribution.person
-    if (!person?.slug || eligible.has(person.uid)) continue
+    if (!person || eligible.has(person.uid)) continue
     if (!contributionMatchesRoles(contribution.roles, rolesFilter)) {
       continue
     }

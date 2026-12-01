@@ -67,7 +67,7 @@ import {
   personDepositBlockers,
 } from './halDepositGates'
 import { AttachedFileRow, AttachedFile } from './AttachedFileRow'
-import { HalDepositContributorPicker } from './HalDepositContributorPicker'
+import { OnBehalfOfField } from './OnBehalfOfField'
 import { eligibleDepositContributors } from './eligibleDepositContributors'
 import { publicationListRolesFilter } from '@/utils/publicationListRolesFilter'
 
@@ -105,6 +105,8 @@ export default function HalDeposit() {
   )
 
   const [step, setStep] = useState<Step>('form')
+  // Contributor chosen in the "on behalf of" field (structure perspective only)
+  const [onBehalfOfUid, setOnBehalfOfUid] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -217,25 +219,38 @@ export default function HalDeposit() {
   }
 
   // ─── Access gates (UX mirror of the server checks) ─────────────────────────
-  // The deposit is made on behalf of the perspective person, whose identifiers are available
-  // client-side for both own and visited perspectives. (The server re-checks regardless.)
+  // The deposit is made on behalf of a person: the perspective person, or on a structure
+  // perspective the contributor picked in the "on behalf of" field. Their identifiers are
+  // available client-side. (The server re-checks regardless.)
   const perspectivePerson = isPerson(currentPerspective)
     ? currentPerspective
     : null
-  const perspectiveUid = perspectivePerson?.uid ?? null
-
-  // `deposit_hal_unauthenticated` waives the hal_login requirement (idhal still required).
-  const canDepositUnauthenticated =
-    !!perspectivePerson &&
-    ability.can(PermissionAction.deposit_hal_unauthenticated, perspectivePerson)
-  const blockers = perspectivePerson
-    ? personDepositBlockers(perspectivePerson, canDepositUnauthenticated)
+  const isStructurePerspective = !perspectivePerson
+  const depositContributors = isStructurePerspective
+    ? eligibleDepositContributors(
+        selectedDocument,
+        ability,
+        publicationListRolesFilter(),
+      )
     : []
-  const hasIdhal = !!perspectivePerson && !blockers.includes('missing_idhal')
-  // The two legs are reported separately: they are fixed on different parts of My Account, and a
-  // single conflated message made a missing hal_login look like a missing idHAL during testing.
-  const hasHalLogin =
-    !!perspectivePerson && !blockers.includes('missing_hal_login')
+  // Blocked contributors cannot be picked in the "on behalf of" field
+  const onBehalfOf =
+    perspectivePerson ??
+    depositContributors.find((c) => c.person.uid === onBehalfOfUid)?.person ??
+    null
+
+  // Person perspective only: on a structure perspective, blockers come with each contributor of
+  // the "on behalf of" field. `deposit_hal_unauthenticated` waives the hal_login requirement
+  // (idhal still required).
+  const personPerspectiveBlockers = perspectivePerson
+    ? personDepositBlockers(
+        perspectivePerson,
+        ability.can(
+          PermissionAction.deposit_hal_unauthenticated,
+          perspectivePerson,
+        ),
+      )
+    : []
 
   const hasHalRecord = selectedDocument.records.some(
     (r) => r.platform === BibliographicPlatform.HAL,
@@ -248,23 +263,12 @@ export default function HalDeposit() {
     )
   }
 
-  // Structure perspective: SWORD deposits on behalf of a person, so the user
-  // switches to an eligible contributor's perspective on this same tab.
-  if (!perspectiveUid) {
+  // Structure perspective: no contributor to deposit on behalf of
+  if (isStructurePerspective && depositContributors.length === 0) {
     return wrap(
-      <HalDepositContributorPicker
-        contributors={eligibleDepositContributors(
-          selectedDocument,
-          ability,
-          publicationListRolesFilter(),
-        )}
-        lang={lang}
-        onSelect={(contributor) =>
-          router.push(
-            `/${lang}/documents/${uid}?tab=add_in_hal&perspective=${encodeURIComponent(contributor.slug ?? '')}`,
-          )
-        }
-      />,
+      <Alert severity='warning'>
+        <Trans>hal_deposit_structure_no_eligible_contributor</Trans>
+      </Alert>,
     )
   }
 
@@ -285,7 +289,9 @@ export default function HalDeposit() {
       </>,
     )
 
-  if (!hasIdhal) {
+  // The two gates are reported separately: they are fixed on different parts of My Account, and a
+  // single conflated message made a missing hal_login look like a missing idHAL during testing.
+  if (personPerspectiveBlockers.includes('missing_idhal')) {
     return halIdentifierGate(
       ownPerspective ? (
         <Trans>hal_deposit_gate_no_idhal</Trans>
@@ -295,7 +301,7 @@ export default function HalDeposit() {
     )
   }
 
-  if (!hasHalLogin) {
+  if (personPerspectiveBlockers.includes('missing_hal_login')) {
     return halIdentifierGate(
       ownPerspective ? (
         <Trans>hal_deposit_gate_no_hal_login</Trans>
@@ -390,6 +396,7 @@ export default function HalDeposit() {
     ? validateConditionalFields(documentType, conditional)
     : []
   const valid =
+    !!onBehalfOf &&
     hasIdentifiedAffiliation &&
     !!documentType &&
     !!language &&
@@ -403,7 +410,7 @@ export default function HalDeposit() {
     !journalMissing
 
   const handleSubmit = async () => {
-    if (!valid || !uid || !perspectiveUid) return
+    if (!valid || !uid || !onBehalfOf) return
     setSubmitting(true)
     setError(null)
 
@@ -416,7 +423,7 @@ export default function HalDeposit() {
       'payload',
       JSON.stringify({
         documentUid: uid,
-        personUid: perspectiveUid,
+        personUid: onBehalfOf.uid,
         halDocumentType: documentType,
         halDomains: domains,
         language,
@@ -504,6 +511,10 @@ export default function HalDeposit() {
 
         {/* Deposit metadata (entered in the form) */}
         <Section title={t`hal_deposit_section_metadata`}>
+          <ReviewRow
+            label={t`hal_deposit_field_on_behalf_of`}
+            value={onBehalfOf?.getDisplayName(lang) ?? ''}
+          />
           <ReviewRow
             label={t`hal_deposit_field_document_type`}
             value={renderLabel(
@@ -772,6 +783,15 @@ export default function HalDeposit() {
       >
         <Trans>hal_deposit_section_metadata</Trans>
       </Typography>
+
+      {isStructurePerspective && (
+        <OnBehalfOfField
+          contributors={depositContributors}
+          value={onBehalfOfUid}
+          onChange={setOnBehalfOfUid}
+          lang={lang}
+        />
+      )}
 
       <FormControl fullWidth sx={{ mb: 2 }}>
         <InputLabel>{`${t`hal_deposit_field_document_type`} *`}</InputLabel>

@@ -2,6 +2,7 @@ import { PersonIdentifierType } from '@prisma/client'
 import { Document } from '@/types/Document'
 import { Person } from '@/types/Person'
 import { isDepositableType } from './halDepositFormConfig'
+import { contributionMatchesRoles } from '@/utils/contributionMatchesRoles'
 
 /**
  * Reasons a document/person cannot be deposited. These are returned by the shared validator and
@@ -9,6 +10,7 @@ import { isDepositableType } from './halDepositFormConfig'
  */
 export type DepositIneligibilityReason =
   | 'type_not_depositable'
+  | 'person_not_contributor'
   | 'missing_identifiers'
   | 'missing_publication_date'
   | 'missing_journal'
@@ -18,8 +20,7 @@ export type DepositIneligibilityReason =
   | 'no_hal_affiliation'
 
 export type DepositEligibility =
-  | { ok: true }
-  | { ok: false; reason: DepositIneligibilityReason }
+  { ok: true } | { ok: false; reason: DepositIneligibilityReason }
 
 export interface DepositEligibilityOptions {
   /**
@@ -27,7 +28,24 @@ export interface DepositEligibilityOptions {
    * does not need a `hal_login` — an idhal alone is sufficient.
    */
   allowUnauthenticated?: boolean
+  /**
+   * Roles a contributor must hold to be shown on the publication
+   * (PUBLICATION_LIST_ROLES_FILTER); empty or omitted accepts any role.
+   */
+  contributorRolesFilter?: string[]
 }
+
+/** The person must be a contributor shown on the publication. */
+const isShownContributor = (
+  document: Document,
+  person: Person,
+  rolesFilter: string[],
+): boolean =>
+  (document.contributions ?? []).some(
+    (contribution) =>
+      contribution.person?.uid === person.uid &&
+      contributionMatchesRoles(contribution.roles, rolesFilter),
+  )
 
 /** The person must have an idhal, and (unless unauthenticated deposits are allowed) a hal_login. */
 const hasRequiredHalIdentifiers = (
@@ -93,8 +111,8 @@ const hasHalRecognisedAffiliation = (document: Document): boolean =>
 
 /**
  * Pure eligibility check shared by the deposit API route and the client form. `halType` is the
- * (possibly user-refined) HAL document type. The person is the perspective person the deposit
- * is made on behalf of.
+ * (possibly user-refined) HAL document type. The person is the contributor the deposit is made on
+ * behalf of.
  */
 export const validateDepositEligibility = (
   document: Document,
@@ -104,6 +122,12 @@ export const validateDepositEligibility = (
 ): DepositEligibility => {
   if (!isDepositableType(halType)) {
     return { ok: false, reason: 'type_not_depositable' }
+  }
+
+  if (
+    !isShownContributor(document, person, options.contributorRolesFilter ?? [])
+  ) {
+    return { ok: false, reason: 'person_not_contributor' }
   }
 
   if (!hasRequiredHalIdentifiers(person, !!options.allowUnauthenticated)) {

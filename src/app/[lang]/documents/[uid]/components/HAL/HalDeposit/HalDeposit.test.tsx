@@ -23,9 +23,8 @@ jest.mock('@/stores/global_store', () => ({
   default: jest.fn(),
 }))
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }))
-const mockPush = jest.fn()
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: jest.fn() }),
   useParams: () => ({ lang: 'en', uid: 'doc' }),
 }))
 const mockCan = jest.fn()
@@ -46,9 +45,6 @@ const withIdentifiers = (types: string[]) =>
     'A',
     'B',
     types.map((type) => new PersonIdentifier(type as never, `v-${type}`)),
-    [],
-    'person',
-    'p-slug',
   )
 
 /** Holds both HAL identifiers, so every gate is open and the form is what renders. */
@@ -82,6 +78,9 @@ const document = new DocumentClass(
   { title: 'A journal' } as never,
 )
 
+/** Swapped in per test; defaults to the document contributed by `person`. */
+let selectedDocument: DocumentClass = document
+
 const renderDeposit = () =>
   render(
     <I18nProvider i18n={i18n}>
@@ -113,11 +112,12 @@ jest.setTimeout(30000)
 beforeEach(() => {
   jest.clearAllMocks()
   perspectivePerson = person
+  selectedDocument = document
   // Permissive by default; the gate tests below narrow it.
   mockCan.mockReturnValue(true)
   ;(useStore as unknown as jest.Mock).mockImplementation((selector) =>
     selector({
-      document: { selectedDocument: document },
+      document: { selectedDocument },
       user: { currentPerspective: perspectivePerson, ownPerspective: true },
       halDeposit: {
         byDocument: { doc: null },
@@ -249,6 +249,9 @@ describe('HalDeposit HAL identifier gates', () => {
     perspectivePerson = withIdentifiers(['idhals'])
     renderDeposit()
 
+    // On a person perspective, the deposit is made on their behalf
+    expect(screen.queryByLabelText(/On behalf of/i)).toBeNull()
+
     expect(screen.queryByText(/A HAL login is necessary/i)).toBeNull()
     expect(screen.getByLabelText(/HAL domains/i)).toBeInTheDocument()
   })
@@ -277,19 +280,57 @@ describe('HalDeposit on a structure perspective', () => {
     }
   })
 
-  it('lists the eligible contributors instead of the form', async () => {
+  it('shows the form with an "on behalf of" field required before review', async () => {
     const user = userEvent.setup({ delay: null })
+    createDeposit.mockResolvedValue({ success: true })
     renderDeposit()
 
-    expect(
-      screen.getByText(/You must be on the perspective of a contributor/i),
-    ).toBeInTheDocument()
-    expect(screen.queryByLabelText(/HAL domains/i)).toBeNull()
+    await user.type(screen.getByLabelText(/HAL domains/i), 'chim')
+    await user.click(screen.getAllByRole('option')[0])
+    expect(screen.getByRole('button', { name: 'Review' })).toBeDisabled()
 
-    await user.click(screen.getByRole('button', { name: /A B/ }))
-    expect(mockPush).toHaveBeenCalledWith(
-      '/en/documents/doc?tab=add_in_hal&perspective=p-slug',
+    await user.click(screen.getByRole('combobox', { name: /On behalf of/i }))
+    await user.click(screen.getByRole('option', { name: /A B/ }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    await user.click(screen.getByRole('button', { name: /Confirm deposit/i }))
+
+    await waitFor(() => expect(createDeposit).toHaveBeenCalled())
+    const form = createDeposit.mock.calls[0][1] as FormData
+    expect(JSON.parse(form.get('payload') as string).personUid).toBe('p')
+  })
+
+  it('disables a contributor the deposit would be blocked for', async () => {
+    const user = userEvent.setup({ delay: null })
+    // Without deposit_hal_unauthenticated, the HAL login is required
+    mockCan.mockImplementation(
+      (action: string) => action !== 'deposit_hal_unauthenticated',
     )
+    selectedDocument = new DocumentClass(
+      'doc',
+      DocumentType.Article,
+      null,
+      '2024',
+      null,
+      null,
+      null,
+      [new Literal('A title', 'en')],
+      [],
+      [],
+      [new Contribution(withIdentifiers(['idhals']), [], [org], 1)],
+      [],
+      DocumentState.default,
+      { title: 'A journal' } as never,
+    )
+    renderDeposit()
+
+    await user.click(screen.getByRole('combobox', { name: /On behalf of/i }))
+    expect(screen.getByRole('option', { name: /A B/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(
+      screen.getByText(/has not yet authenticated with HAL/i),
+    ).toBeInTheDocument()
   })
 
   it('explains when no contributor is eligible', () => {
