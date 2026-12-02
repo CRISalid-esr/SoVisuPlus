@@ -72,4 +72,30 @@ describe('OnBehalfOfField', () => {
     expect(screen.getByText(IDHAL_MESSAGE)).toBeInTheDocument()
     expect(screen.queryByText(LOGIN_MESSAGE)).toBeNull()
   })
+
+  it('warns at the top of the options when no contributor can be picked', async () => {
+    await openField([
+      contributor('p-1', 'NoIdhal', ['missing_idhal']),
+      contributor('p-2', 'NoLogin', ['missing_hal_login']),
+    ])
+
+    expect(
+      screen.getByText(
+        /None of these contributors meets the deposit requirements/i,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('shows no warning when a contributor can be picked', async () => {
+    await openField([
+      contributor('p-1', 'Ready', []),
+      contributor('p-2', 'NoIdhal', ['missing_idhal']),
+    ])
+
+    expect(
+      screen.queryByText(
+        /None of these contributors meets the deposit requirements/i,
+      ),
+    ).toBeNull()
+  })
 })

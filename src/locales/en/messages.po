@@ -2015,7 +2015,7 @@ msgid "hal_deposit_field_license"
 msgstr "License"
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:515
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:45
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:48
 msgid "hal_deposit_field_on_behalf_of"
 msgstr "On behalf of"
 
@@ -2334,17 +2334,21 @@ msgstr "Replaced"
 msgid "hal_deposit_status_submitted_on"
 msgstr "Submitted on"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:24
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:27
 msgid "hal_deposit_structure_blocker_missing_hal_login"
 msgstr "This contributor has not yet authenticated with HAL and you do not have sufficient rights to make a deposit without their login"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:27
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:30
 msgid "hal_deposit_structure_blocker_missing_idhal"
 msgstr "An idHAL must be added"
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:270
 msgid "hal_deposit_structure_no_eligible_contributor"
-msgstr "None of the contributors of this publication is within your deposit perimeter. A HAL deposit must be made on behalf of a contributor."
+msgstr "None of the contributors of this publication is within your deposit perimeter. A HAL deposit must be made on behalf of a contributor. Contact support to get the rights required for this action."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:79
+msgid "hal_deposit_structure_no_selectable_contributor"
+msgstr "None of these contributors meets the deposit requirements yet. Carry out the actions shown to be able to select them."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:884
 msgid "hal_deposit_supervisor_none"

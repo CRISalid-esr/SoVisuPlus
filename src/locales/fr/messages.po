@@ -2015,7 +2015,7 @@ msgid "hal_deposit_field_license"
 msgstr "Licence"
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:515
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:45
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:48
 msgid "hal_deposit_field_on_behalf_of"
 msgstr "Au nom de"
 
@@ -2334,17 +2334,21 @@ msgstr "Remplacé"
 msgid "hal_deposit_status_submitted_on"
 msgstr "Déposé le"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:24
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:27
 msgid "hal_deposit_structure_blocker_missing_hal_login"
 msgstr "Ce contributeur ne s'est pas encore authentifié auprès de HAL et vous n'avez pas les droits suffisants pour réaliser un dépôt sans son login"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:27
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:30
 msgid "hal_deposit_structure_blocker_missing_idhal"
 msgstr "Ajout d'un idHAL nécessaire"
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:270
 msgid "hal_deposit_structure_no_eligible_contributor"
-msgstr "Aucun contributeur de cette publication ne fait partie de votre périmètre de dépôt. Le dépôt dans HAL doit être réalisé au nom d'un contributeur."
+msgstr "Aucun contributeur de cette publication ne fait partie de votre périmètre de dépôt. Le dépôt dans HAL doit être réalisé au nom d'un contributeur. Contactez le support pour obtenir les droits nécessaires à cette action."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:79
+msgid "hal_deposit_structure_no_selectable_contributor"
+msgstr "Aucun de ces contributeurs ne remplit encore les conditions du dépôt. Effectuez les actions indiquées pour pouvoir les sélectionner."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:884
 msgid "hal_deposit_supervisor_none"

@@ -3,12 +3,15 @@
 // "On behalf of" field of the HAL deposit form, shown on a structure
 // perspective: SWORD deposits on behalf of a person, so the user picks one of
 // the eligible contributors. Contributors the deposit would be blocked for are
-// disabled, with the reason next to their name.
+// disabled, with the reason next to their name; when none can be picked, a
+// notice at the top of the options says so.
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import {
+  Alert,
   FormControl,
   InputLabel,
+  ListSubheader,
   MenuItem,
   Select,
   Typography,
@@ -43,6 +46,7 @@ export function OnBehalfOfField({
   lang: ExtendedLanguageCode
 }) {
   const label = `${t`hal_deposit_field_on_behalf_of`} *`
+  const noneSelectable = contributors.every((c) => c.blockers.length > 0)
   return (
     <FormControl fullWidth sx={{ mb: 2 }}>
       <InputLabel id={LABEL_ID}>{label}</InputLabel>
@@ -67,6 +71,15 @@ export function OnBehalfOfField({
           },
         }}
       >
+        {noneSelectable && (
+          <ListSubheader
+            sx={{ gridColumn: '1 / -1', lineHeight: 'normal', py: 1 }}
+          >
+            <Alert severity='warning'>
+              <Trans>hal_deposit_structure_no_selectable_contributor</Trans>
+            </Alert>
+          </ListSubheader>
+        )}
         {contributors.map(({ person, blockers }) => (
           <MenuItem
             key={person.uid}
