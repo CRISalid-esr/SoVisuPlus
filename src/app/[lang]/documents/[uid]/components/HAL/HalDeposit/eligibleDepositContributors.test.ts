@@ -36,10 +36,11 @@ const person = (
   inUnit = false,
   slug: string | null = `person:${uid}`,
   identifierTypes: string[] = [],
+  external = false,
 ) =>
   new Person(
     uid,
-    false,
+    external,
     null,
     null,
     'First',
@@ -246,5 +247,53 @@ describe('eligibleDepositContributors blockers', () => {
     expect(
       eligibleDepositContributors(doc, ability, ['author'])[0].blockers,
     ).toEqual([])
+  })
+})
+
+describe('eligibleDepositContributors external contributors', () => {
+  const external = (identifierTypes: string[]) =>
+    person('p-ext', 'External', true, 'person:p-ext', identifierTypes, true)
+
+  it('leaves out an external contributor without idHAL', () => {
+    const doc = documentWith([new Contribution(external([]), author)])
+    const ability = abilityWithScopes(
+      [unitScope],
+      PermissionAction.deposit_hal_unauthenticated,
+    )
+    expect(eligibleDepositContributors(doc, ability, ['author'])).toEqual([])
+  })
+
+  it('leaves out an external contributor without HAL login when it is required', () => {
+    const doc = documentWith([new Contribution(external(['idhals']), author)])
+    expect(
+      eligibleDepositContributors(doc, abilityWithScopes([unitScope]), [
+        'author',
+      ]),
+    ).toEqual([])
+  })
+
+  it('keeps an external contributor with an idHAL for an unauthenticated deposit', () => {
+    const doc = documentWith([new Contribution(external(['idhals']), author)])
+    const ability = abilityWithScopes(
+      [unitScope],
+      PermissionAction.deposit_hal_unauthenticated,
+    )
+    expect(
+      eligibleDepositContributors(doc, ability, ['author']).map((c) => [
+        c.person.uid,
+        c.blockers,
+      ]),
+    ).toEqual([['p-ext', []]])
+  })
+
+  it('keeps a blocked internal contributor, who can still fix it', () => {
+    const doc = documentWith([
+      new Contribution(person('p-int', 'Internal', true), author),
+    ])
+    expect(
+      eligibleDepositContributors(doc, abilityWithScopes([unitScope]), [
+        'author',
+      ]).map((c) => c.person.uid),
+    ).toEqual(['p-int'])
   })
 })

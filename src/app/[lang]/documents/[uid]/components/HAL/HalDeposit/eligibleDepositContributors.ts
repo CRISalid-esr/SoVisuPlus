@@ -47,7 +47,9 @@ export type EligibleDepositContributor = {
 
 /**
  * Contributors the user may deposit on behalf of, restricted to those shown
- * on the publication (publication list roles filter).
+ * on the publication (publication list roles filter). External people the
+ * deposit would be blocked for are left out: they can neither log in to get a
+ * HAL login nor have an idHAL added, so the blocker cannot be lifted.
  * Contributors a deposit would not be blocked for come first, then by name.
  */
 export const eligibleDepositContributors = (
@@ -67,10 +69,9 @@ export const eligibleDepositContributors = (
       PermissionAction.deposit_hal_unauthenticated,
       person,
     )
-    eligible.set(person.uid, {
-      person,
-      blockers: personDepositBlockers(person, canDepositUnauthenticated),
-    })
+    const blockers = personDepositBlockers(person, canDepositUnauthenticated)
+    if (person.external && blockers.length > 0) continue
+    eligible.set(person.uid, { person, blockers })
   }
   return [...eligible.values()].sort(
     (a, b) =>
