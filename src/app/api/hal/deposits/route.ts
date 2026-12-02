@@ -7,6 +7,7 @@ import { DocumentService } from '@/lib/services/DocumentService'
 import { abilityFromAuthzContext } from '@/app/auth/ability'
 import { PermissionAction } from '@/types/Permission'
 import { validateDepositEligibility } from '@/lib/services/hal/validateDepositEligibility'
+import { parseStrArrayEnvVar } from '@/utils/parseStrArrayEnvVar'
 import type { HalDepositFailureReason } from '@/lib/services/hal/halDepositFailure'
 import {
   isHalDocumentType,
@@ -121,7 +122,12 @@ export const POST = async (request: Request) => {
       document,
       person,
       payload.halDocumentType,
-      { allowUnauthenticated: canUnauthenticated },
+      {
+        allowUnauthenticated: canUnauthenticated,
+        contributorRolesFilter: parseStrArrayEnvVar(
+          process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER,
+        ),
+      },
     )
     if (!eligibility.ok)
       return bad('Document is not eligible', eligibility.reason)

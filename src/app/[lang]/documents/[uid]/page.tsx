@@ -29,6 +29,7 @@ import {
 import { useSession } from 'next-auth/react'
 import { abilityFromAuthzContext } from '@/app/auth/ability'
 import { PermissionAction } from '@/types/Permission'
+import { canDepositForStructure } from '@/app/[lang]/documents/[uid]/components/HAL/HalDeposit/eligibleDepositContributors'
 
 const DocumentDetailsPage = () => {
   const theme = useTheme()
@@ -124,17 +125,17 @@ const DocumentDetailsPage = () => {
   )
 
   // The HAL deposit tab is shown only when the document is not yet in HAL and the user can
-  // deposit on behalf of the current (person) perspective.
+  // deposit on behalf of the current perspective (a person, or a structure's members).
   const currentPerspective = useStore((state) => state.user?.currentPerspective)
-  const canDeposit = !!(
-    currentPerspective &&
-    currentPerspective.type === 'person' &&
-    (ability.can(PermissionAction.deposit_hal, currentPerspective) ||
-      ability.can(
-        PermissionAction.deposit_hal_unauthenticated,
-        currentPerspective,
-      ))
-  )
+  const canDeposit =
+    !!currentPerspective &&
+    (currentPerspective.type === 'person'
+      ? ability.can(PermissionAction.deposit_hal, currentPerspective) ||
+        ability.can(
+          PermissionAction.deposit_hal_unauthenticated,
+          currentPerspective,
+        )
+      : canDepositForStructure(ability, currentPerspective.uid))
   if (!halRecord && canDeposit) {
     tabs.push({
       label: t`document_details_add_in_hal_tab`,
@@ -142,6 +143,12 @@ const DocumentDetailsPage = () => {
       color: theme.palette.primary.main,
     })
   }
+
+  // A tab requested by URL (`?tab=`) is shown only when available to the user;
+  // otherwise fall back to the default tab.
+  const activeTab = tabs.some((tab) => tab.value === selectedTab)
+    ? selectedTab
+    : 'bibliographic_information'
 
   if (!hasFetched || loading) {
     return (
@@ -169,7 +176,7 @@ const DocumentDetailsPage = () => {
   }
 
   const renderTabContent = () => {
-    switch (selectedTab) {
+    switch (activeTab) {
       case 'bibliographic_information':
         return <BibliographicInformation />
       case 'sources':
@@ -219,7 +226,7 @@ const DocumentDetailsPage = () => {
       <DocumentDetailsTitle />
       <TabFilter
         tabsData={tabs}
-        selectedValue={selectedTab}
+        selectedValue={activeTab}
         onTabChange={handleTabChange}
       />
       {canEdit && selectedDocument?.isFrozen && (

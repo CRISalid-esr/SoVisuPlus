@@ -565,7 +565,7 @@ export class DocumentDAO extends AbstractDAO {
     })
 
     const publicationListRolesFilter = parseStrArrayEnvVar(
-      process.env.PUBLICATION_LIST_ROLES_FILTER,
+      process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER,
     )
 
     const perspectiveRolesFilter: string[] = parseStrArrayEnvVar(

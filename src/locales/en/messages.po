@@ -1891,6 +1891,10 @@ msgstr "Only one file can be marked as the main file. Please unmark the others."
 msgid "hal_deposit_error_not_authenticated"
 msgstr "Your session has expired. Please sign in again and retry the deposit."
 
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:57
+msgid "hal_deposit_error_person_not_contributor"
+msgstr "The selected person is not a contributor of this publication."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:87
 msgid "hal_deposit_error_person_not_found"
 msgstr "The person this deposit is made for could not be found."
@@ -1917,7 +1921,7 @@ msgstr "Conference city"
 msgid "hal_deposit_field_conference_country"
 msgstr "Conference country"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:516
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:515
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:840
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:23
 msgid "hal_deposit_field_conference_start_date"
@@ -2009,6 +2013,11 @@ msgstr "Language"
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:617
 msgid "hal_deposit_field_license"
 msgstr "License"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:542
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:48
+msgid "hal_deposit_field_on_behalf_of"
+msgstr "On behalf of"
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:1078
 msgid "hal_deposit_field_publication_date"
@@ -2142,6 +2151,14 @@ msgstr "A HAL identifier (idHAL) is necessary to perform a submission. To do so,
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:61
 msgid "hal_deposit_gate_no_journal"
 msgstr "This article has no journal. Please add one before depositing."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:311
+msgid "hal_deposit_gate_not_contributor"
+msgstr "You are not a contributor of this publication, so the deposit cannot be made on your behalf."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:313
+msgid "hal_deposit_gate_not_contributor_other"
+msgstr "This person is not a contributor of this publication, so the deposit cannot be made on their behalf."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositOptions.ts:34
 msgid "hal_deposit_lang_de"
@@ -2324,6 +2341,22 @@ msgstr "Replaced"
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDepositStatusPanel.tsx:78
 msgid "hal_deposit_status_submitted_on"
 msgstr "Submitted on"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:27
+msgid "hal_deposit_structure_blocker_missing_hal_login"
+msgstr "This contributor has not yet authenticated with HAL and you do not have sufficient rights to make a deposit without their login"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:30
+msgid "hal_deposit_structure_blocker_missing_idhal"
+msgstr "An idHAL must be added"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:276
+msgid "hal_deposit_structure_no_eligible_contributor"
+msgstr "None of the contributors of this publication is within your deposit perimeter. A HAL deposit must be made on behalf of a contributor. Contact support to get the rights required for this action."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:79
+msgid "hal_deposit_structure_no_selectable_contributor"
+msgstr "None of these contributors meets the deposit requirements yet. Carry out the actions shown to be able to select them."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:884
 msgid "hal_deposit_supervisor_none"

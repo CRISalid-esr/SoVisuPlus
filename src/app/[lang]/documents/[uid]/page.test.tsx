@@ -5,7 +5,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles'
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import DocumentDetailsPage from './page'
-import { notFound } from 'next/navigation'
+import { notFound, useSearchParams } from 'next/navigation'
 import { Document, DocumentType } from '@/types/Document'
 import { Literal } from '@/types/Literal'
 import { Contribution } from '@/types/Contribution'
@@ -52,6 +52,15 @@ jest.mock('next/navigation', () => ({
   })),
   notFound: jest.fn(),
 }))
+
+// The deposit form itself is covered by its own tests; only its presence matters here
+jest.mock(
+  '@/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit',
+  () => ({
+    __esModule: true,
+    default: () => <div>hal-deposit-content</div>,
+  }),
+)
 
 jest.mock('next-auth/react', () => ({
   __esModule: true,
@@ -283,5 +292,89 @@ describe('DocumentDetailsPage Component', () => {
     expect(
       screen.getByText('document_details_add_in_hal_tab'),
     ).toBeInTheDocument()
+  })
+
+  describe('tab requested by URL', () => {
+    const mockSearchParams = useSearchParams as jest.Mock
+    const withRecords = (records: DocumentRecord[]) =>
+      new Document(
+        'doc-123',
+        DocumentType.Document,
+        OAStatus.GREEN,
+        '2022',
+        null,
+        null,
+        null,
+        [new Literal('Sample Document Title', 'en')],
+        [],
+        [],
+        [],
+        records,
+      )
+    const renderWithDocument = (selectedDocument: Document) => {
+      ;(useStore as unknown as jest.Mock).mockImplementation((selector) =>
+        selector({
+          document: {
+            ...mockState.document,
+            selectedDocument,
+            loading: false,
+            hasFetched: true,
+          },
+          user: {
+            currentPerspective: {
+              type: 'person',
+              uid: 'person-1',
+              getDisplayName: () => 'John Doe',
+            },
+          },
+        }),
+      )
+      renderComponent()
+    }
+
+    beforeEach(() => {
+      mockSearchParams.mockImplementation(
+        () => new URLSearchParams('?tab=add_in_hal'),
+      )
+    })
+
+    afterEach(() => {
+      mockSearchParams.mockImplementation(
+        () => new URLSearchParams('?tab=bibliographic_information'),
+      )
+    })
+
+    it('falls back to the default tab when the requested tab is not available', () => {
+      // Already in HAL: no deposit tab
+      renderWithDocument(
+        withRecords([
+          new DocumentRecord(
+            'rec-hal',
+            'hal-002',
+            [],
+            [],
+            [],
+            new Date('2024-01-01'),
+            BibliographicPlatform.HAL,
+            [new Literal('HAL record', 'en')],
+            'https://url-to-hal-record',
+            [],
+            null,
+            undefined,
+          ),
+        ]),
+      )
+
+      expect(
+        screen.queryByText('document_details_add_in_hal_tab'),
+      ).not.toBeInTheDocument()
+      expect(screen.queryByText('hal-deposit-content')).not.toBeInTheDocument()
+    })
+
+    it('shows the requested tab when it is available', () => {
+      renderWithDocument(withRecords([]))
+
+      expect(screen.getByText('hal-deposit-content')).toBeInTheDocument()
+    })
   })
 })
