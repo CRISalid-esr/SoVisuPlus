@@ -144,6 +144,12 @@ const DocumentDetailsPage = () => {
     })
   }
 
+  // A tab requested by URL (`?tab=`) is shown only when available to the user;
+  // otherwise fall back to the default tab.
+  const activeTab = tabs.some((tab) => tab.value === selectedTab)
+    ? selectedTab
+    : 'bibliographic_information'
+
   if (!hasFetched || loading) {
     return (
       <Box
@@ -170,7 +176,7 @@ const DocumentDetailsPage = () => {
   }
 
   const renderTabContent = () => {
-    switch (selectedTab) {
+    switch (activeTab) {
       case 'bibliographic_information':
         return <BibliographicInformation />
       case 'sources':
@@ -220,7 +226,7 @@ const DocumentDetailsPage = () => {
       <DocumentDetailsTitle />
       <TabFilter
         tabsData={tabs}
-        selectedValue={selectedTab}
+        selectedValue={activeTab}
         onTabChange={handleTabChange}
       />
       {canEdit && selectedDocument?.isFrozen && (
