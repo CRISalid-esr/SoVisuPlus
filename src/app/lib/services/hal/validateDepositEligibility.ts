@@ -30,13 +30,16 @@ export interface DepositEligibilityOptions {
   allowUnauthenticated?: boolean
   /**
    * Roles a contributor must hold to be shown on the publication
-   * (PUBLICATION_LIST_ROLES_FILTER); empty or omitted accepts any role.
+   * (NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER); empty or omitted accepts any role.
    */
   contributorRolesFilter?: string[]
 }
 
-/** The person must be a contributor shown on the publication. */
-const isShownContributor = (
+/**
+ * The person must be a contributor shown on the publication. Exported so the client form can
+ * warn before submitting, with the same rule as the server.
+ */
+export const isShownContributor = (
   document: Document,
   person: Person,
   rolesFilter: string[],

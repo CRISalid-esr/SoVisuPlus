@@ -2014,7 +2014,7 @@ msgstr "Language"
 msgid "hal_deposit_field_license"
 msgstr "License"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:515
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:542
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:48
 msgid "hal_deposit_field_on_behalf_of"
 msgstr "On behalf of"
@@ -2151,6 +2151,14 @@ msgstr "A HAL identifier (idHAL) is necessary to perform a submission. To do so,
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:61
 msgid "hal_deposit_gate_no_journal"
 msgstr "This article has no journal. Please add one before depositing."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:311
+msgid "hal_deposit_gate_not_contributor"
+msgstr "You are not a contributor of this publication, so the deposit cannot be made on your behalf."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:313
+msgid "hal_deposit_gate_not_contributor_other"
+msgstr "This person is not a contributor of this publication, so the deposit cannot be made on their behalf."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositOptions.ts:34
 msgid "hal_deposit_lang_de"
@@ -2342,7 +2350,7 @@ msgstr "This contributor has not yet authenticated with HAL and you do not have 
 msgid "hal_deposit_structure_blocker_missing_idhal"
 msgstr "An idHAL must be added"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:270
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:276
 msgid "hal_deposit_structure_no_eligible_contributor"
 msgstr "None of the contributors of this publication is within your deposit perimeter. A HAL deposit must be made on behalf of a contributor. Contact support to get the rights required for this action."
 

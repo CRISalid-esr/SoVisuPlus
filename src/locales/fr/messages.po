@@ -2014,7 +2014,7 @@ msgstr "Langue"
 msgid "hal_deposit_field_license"
 msgstr "Licence"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:515
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:542
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:48
 msgid "hal_deposit_field_on_behalf_of"
 msgstr "Au nom de"
@@ -2151,6 +2151,14 @@ msgstr "Un identifiant HAL (idHAL) est nécessaire pour effectuer un dépôt. Po
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:61
 msgid "hal_deposit_gate_no_journal"
 msgstr "Cet article n'a pas de revue. Veuillez en ajouter une avant le dépôt."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:311
+msgid "hal_deposit_gate_not_contributor"
+msgstr "Vous ne faites pas partie des contributeurs de cette publication : le dépôt ne peut pas être réalisé en votre nom."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:313
+msgid "hal_deposit_gate_not_contributor_other"
+msgstr "Cette personne ne fait pas partie des contributeurs de cette publication : le dépôt ne peut pas être réalisé en son nom."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositOptions.ts:34
 msgid "hal_deposit_lang_de"
@@ -2342,7 +2350,7 @@ msgstr "Ce contributeur ne s'est pas encore authentifié auprès de HAL et vous 
 msgid "hal_deposit_structure_blocker_missing_idhal"
 msgstr "Ajout d'un idHAL nécessaire"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:270
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:276
 msgid "hal_deposit_structure_no_eligible_contributor"
 msgstr "Aucun contributeur de cette publication ne fait partie de votre périmètre de dépôt. Le dépôt dans HAL doit être réalisé au nom d'un contributeur. Contactez le support pour obtenir les droits nécessaires à cette action."
 

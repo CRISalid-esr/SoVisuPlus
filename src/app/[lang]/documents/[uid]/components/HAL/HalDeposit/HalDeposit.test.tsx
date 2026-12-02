@@ -109,7 +109,16 @@ beforeAll(() => {
 // is enough in isolation but not under full-suite parallel load.
 jest.setTimeout(30000)
 
+// No roles filter, whatever the local .env says: the contributors' (empty) roles always match
+const savedRolesFilter = process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER
+afterAll(() => {
+  if (savedRolesFilter !== undefined) {
+    process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = savedRolesFilter
+  }
+})
+
 beforeEach(() => {
+  process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = ''
   jest.clearAllMocks()
   perspectivePerson = person
   selectedDocument = document
@@ -216,6 +225,21 @@ describe('HalDeposit submit failure', () => {
   })
 })
 
+describe('HalDeposit on a person perspective', () => {
+  it('warns when the perspective person is not a contributor', () => {
+    perspectivePerson = new Person('other', false, null, 'C D', 'C', 'D', [
+      new PersonIdentifier('idhals' as never, 'v-other'),
+      new PersonIdentifier('hal_login' as never, 'v-other-login'),
+    ])
+    renderDeposit()
+
+    expect(
+      screen.getByText(/You are not a contributor of this publication/i),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText(/HAL domains/i)).toBeNull()
+  })
+})
+
 describe('HalDeposit HAL identifier gates', () => {
   /**
    * The two legs used to share one message ("A HAL login *or* identifier is necessary"), so a
@@ -266,18 +290,8 @@ describe('HalDeposit on a structure perspective', () => {
     OrganizationCategory.research_unit,
     OrganizationGenericType.unit,
   )
-  const savedFilter = process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER
-
   beforeEach(() => {
     perspectivePerson = structure
-    // No roles filter: the contributor's (empty) roles always match
-    process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = ''
-  })
-
-  afterEach(() => {
-    if (savedFilter !== undefined) {
-      process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = savedFilter
-    }
   })
 
   it('shows the form with an "on behalf of" field required before review', async () => {
@@ -331,6 +345,47 @@ describe('HalDeposit on a structure perspective', () => {
     expect(
       screen.getByText(/has not yet authenticated with HAL/i),
     ).toBeInTheDocument()
+  })
+
+  it('resets the "on behalf of" choice when the document changes', async () => {
+    const user = userEvent.setup({ delay: null })
+    const { rerender } = renderDeposit()
+
+    await user.click(screen.getByRole('combobox', { name: /On behalf of/i }))
+    await user.click(screen.getByRole('option', { name: /A B/ }))
+    expect(
+      screen.getByRole('combobox', { name: /On behalf of/i }),
+    ).toHaveTextContent('A B')
+
+    selectedDocument = new DocumentClass(
+      'doc-2',
+      DocumentType.Article,
+      null,
+      '2024',
+      null,
+      null,
+      null,
+      [new Literal('Another title', 'en')],
+      [],
+      [],
+      [new Contribution(person, [], [org], 1)],
+      [],
+      DocumentState.default,
+      { title: 'A journal' } as never,
+    )
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider theme={lightTheme}>
+          <HalDeposit />
+        </ThemeProvider>
+      </I18nProvider>,
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: /On behalf of/i }),
+      ).not.toHaveTextContent('A B'),
+    )
   })
 
   it('explains when no contributor is eligible', () => {

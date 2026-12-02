@@ -34,6 +34,7 @@ import { ExtendedLanguageCode } from '@/types/ExtendLanguageCode'
 import { BibliographicPlatform } from '@/types/BibliographicPlatform'
 import { isPerson } from '@/types/Person'
 import type { Document as DocumentClass } from '@/types/Document'
+import { isShownContributor } from '@/lib/services/hal/validateDepositEligibility'
 import {
   defaultHalDocumentType,
   enabledHalDocumentTypes,
@@ -121,6 +122,11 @@ export default function HalDeposit() {
   const [conditional, setConditional] = useState<
     Partial<Record<HalFieldKey, string>>
   >({})
+
+  // A choice made for another perspective or document must not carry over
+  useEffect(() => {
+    setOnBehalfOfUid(null)
+  }, [currentPerspective?.uid, selectedDocument?.uid])
 
   const changeDocumentType = (value: string) => {
     setDocumentType(value)
@@ -288,6 +294,27 @@ export default function HalDeposit() {
         )}
       </>,
     )
+
+  // Person perspective: the server only deposits on behalf of a contributor shown on the
+  // publication (the document may have been opened from a direct URL).
+  if (
+    perspectivePerson &&
+    !isShownContributor(
+      selectedDocument,
+      perspectivePerson,
+      publicationListRolesFilter(),
+    )
+  ) {
+    return wrap(
+      <Alert severity='info'>
+        {ownPerspective ? (
+          <Trans>hal_deposit_gate_not_contributor</Trans>
+        ) : (
+          <Trans>hal_deposit_gate_not_contributor_other</Trans>
+        )}
+      </Alert>,
+    )
+  }
 
   // The two gates are reported separately: they are fixed on different parts of My Account, and a
   // single conflated message made a missing hal_login look like a missing idHAL during testing.
