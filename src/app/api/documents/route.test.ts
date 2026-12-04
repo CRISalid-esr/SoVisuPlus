@@ -10,13 +10,14 @@ import { NextRequest } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { isHiddenPerspective } from '@/app/auth/structureVisibility'
 import { GET } from './route'
+import { makeAssignment, makeAuthzContext } from '@/app/auth/context'
+import { canDepositForStructure } from '@/app/auth/halDepositAbility'
+import { PermissionAction, PermissionSubject } from '@/types/Permission'
 
+const mockServiceMethod = jest.fn()
 jest.mock('../../lib/services/DocumentService', () => ({
   DocumentService: jest.fn().mockImplementation(() => ({
-    fetchDocuments: jest.fn().mockResolvedValue({
-      documents: [{ id: 1, title: 'Test Document' }],
-      totalItems: 1,
-    }),
+    fetchDocuments: (...args: unknown[]) => mockServiceMethod(...args),
   })),
 }))
 
@@ -39,6 +40,10 @@ const mockGetServerSession = getServerSession as jest.Mock
 const mockIsHiddenPerspective = isHiddenPerspective as jest.Mock
 
 beforeEach(() => {
+  mockServiceMethod.mockReset().mockResolvedValue({
+    documents: [{ id: 1, title: 'Test Document' }],
+    totalItems: 1,
+  })
   mockGetServerSession.mockResolvedValue({ user: { username: 'jdupont' } })
   mockIsHiddenPerspective.mockResolvedValue(false)
 })
@@ -52,6 +57,34 @@ describe('GET handler', () => {
         'http://localhost/api/endpoint?contributorType=person&searchTerm=test&page=1&pageSize=10',
       ),
     } as unknown as NextRequest
+  })
+
+  it('passes the session rights to the service', async () => {
+    mockGetServerSession.mockResolvedValue({
+      user: {
+        username: 'jdupont',
+        authz: makeAuthzContext({
+          personUid: 'me',
+          roleAssignments: [
+            makeAssignment(
+              'document_depositor',
+              [
+                {
+                  action: PermissionAction.deposit_hal,
+                  subject: PermissionSubject.Person,
+                },
+              ],
+              [],
+            ),
+          ],
+        }),
+      },
+    })
+
+    await GET(req)
+
+    const [{ ability }] = mockServiceMethod.mock.calls[0]
+    expect(canDepositForStructure(ability, 'unit-1')).toBe(true)
   })
 
   it('should return documents and totalItems', async () => {
