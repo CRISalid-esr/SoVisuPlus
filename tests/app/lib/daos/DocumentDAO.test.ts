@@ -15,6 +15,7 @@ import { SourceJournal } from '@/types/SourceJournal'
 import {
   AuthorityOrganizationIdentifierType,
   AuthorityOrganizationType,
+  HalDepositStatus,
   OAStatus,
   OrganizationCategory,
   OrganizationGenericType,
@@ -838,6 +839,7 @@ describe('DocumentDAO Integration Tests', () => {
       searchTerm: string,
       columnFilters: { id: string; value: string | string[] }[] = [],
       contributorUids = ['p-dupont', 'p-curie'],
+      showsActionRequiredDeposits = false,
     ) => {
       const params = {
         searchTerm,
@@ -846,6 +848,7 @@ describe('DocumentDAO Integration Tests', () => {
         contributorUids,
         halCollectionCodes: [],
         areHalCollectionCodesOmitted: false,
+        showsActionRequiredDeposits,
       }
       const { documents, totalItems } = await documentDAO.fetchDocuments({
         ...params,
@@ -1016,6 +1019,127 @@ describe('DocumentDAO Integration Tests', () => {
           'Une étude comparative des politiques publiques locales en Normandie',
         ),
       ).toEqual(['doc-long-b'])
+    })
+
+    describe('halStatus filter on HAL deposits', () => {
+      // Only the latest deposit (by createdAt) counts, whatever its status:
+      // doc-learning: update then verify, doc-climate: verify then update,
+      // doc-history: verify then pending, doc-accepted: error then accept,
+      // doc-failed: verify then error, doc-in-hal: verify with a HAL record.
+      // Action-required deposits (update, error) are hidden from non-depositors.
+      beforeEach(async () => {
+        await documentDAO.createOrUpdateDocument(
+          makeDocument('doc-accepted', 'Dépôt accepté', jean),
+        )
+        await documentDAO.createOrUpdateDocument(
+          makeDocument('doc-failed', 'Dépôt échoué', jean),
+        )
+        await documentDAO.createOrUpdateDocument(
+          makeDocument('doc-in-hal', 'Déjà dans HAL', jean),
+        )
+        const inHal = await prisma.document.findUniqueOrThrow({
+          where: { uid: 'doc-in-hal' },
+        })
+        await prisma.documentRecord.create({
+          data: {
+            uid: 'hal-record-in-hal',
+            sourceIdentifier: 'hal-123',
+            platform: 'hal',
+            titles: [],
+            halCollectionCodes: [],
+            documentId: inHal.id,
+          },
+        })
+
+        const deposit = async (
+          documentUid: string,
+          status: HalDepositStatus,
+          createdAt: string,
+        ) => {
+          const document = await prisma.document.findUniqueOrThrow({
+            where: { uid: documentUid },
+          })
+          const person = await prisma.person.findUniqueOrThrow({
+            where: { uid: 'p-dupont' },
+          })
+          await prisma.halDeposit.create({
+            data: {
+              documentId: document.id,
+              personId: person.id,
+              status,
+              halDocumentType: 'ART',
+              language: 'fr',
+              createdAt: new Date(createdAt),
+            },
+          })
+        }
+        await deposit('doc-learning', HalDepositStatus.update, '2026-01-01')
+        await deposit('doc-learning', HalDepositStatus.verify, '2026-02-01')
+        await deposit('doc-climate', HalDepositStatus.verify, '2026-01-01')
+        await deposit('doc-climate', HalDepositStatus.update, '2026-02-01')
+        await deposit('doc-history', HalDepositStatus.verify, '2026-01-01')
+        await deposit('doc-history', HalDepositStatus.pending, '2026-02-01')
+        await deposit('doc-accepted', HalDepositStatus.error, '2026-01-01')
+        await deposit('doc-accepted', HalDepositStatus.accept, '2026-02-01')
+        await deposit('doc-failed', HalDepositStatus.verify, '2026-01-01')
+        await deposit('doc-failed', HalDepositStatus.error, '2026-02-01')
+        await deposit('doc-in-hal', HalDepositStatus.verify, '2026-01-01')
+      })
+
+      afterEach(async () => {
+        await prisma.halDeposit.deleteMany()
+      })
+
+      test.each([
+        ['in_moderation', true, ['doc-accepted', 'doc-learning']],
+        ['action_required', true, ['doc-climate', 'doc-failed']],
+        ['outside_hal', true, ['doc-history']],
+        ['in_moderation', false, ['doc-accepted', 'doc-learning']],
+        ['action_required', false, []],
+        ['outside_hal', false, ['doc-climate', 'doc-failed', 'doc-history']],
+      ])(
+        'keeps %s documents only (depositor: %s)',
+        async (halStatus, showsActionRequiredDeposits, expected) => {
+          expect(
+            await search(
+              '',
+              [{ id: 'halStatus', value: [halStatus] }],
+              undefined,
+              showsActionRequiredDeposits,
+            ),
+          ).toEqual(expected)
+        },
+      )
+
+      test('exposes the latest deposit status on fetched documents', async () => {
+        const { documents } = await documentDAO.fetchDocuments({
+          searchTerm: '',
+          searchLang: 'en',
+          columnFilters: [],
+          contributorUids: ['p-dupont', 'p-curie'],
+          halCollectionCodes: [],
+          areHalCollectionCodesOmitted: false,
+          page: 1,
+          pageSize: 10,
+          sorting: [],
+          showsActionRequiredDeposits: true,
+        })
+        expect(
+          Object.fromEntries(
+            documents.map((document) => [
+              document.uid,
+              document.halDepositStatus,
+            ]),
+          ),
+        ).toEqual({
+          'doc-learning': HalDepositStatus.verify,
+          'doc-climate': HalDepositStatus.update,
+          'doc-history': HalDepositStatus.pending,
+          'doc-accepted': HalDepositStatus.accept,
+          'doc-failed': HalDepositStatus.error,
+          'doc-in-hal': HalDepositStatus.verify,
+        })
+      })
     })
   })
 })

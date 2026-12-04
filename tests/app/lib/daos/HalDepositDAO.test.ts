@@ -155,14 +155,13 @@ describe('HalDepositDAO Integration Tests', () => {
     expect(afterClear.map((d) => d.id)).not.toContain(deposit.id)
   })
 
-  test('findLatestByDocumentUid returns the most recently updated deposit', async () => {
+  test('findLatestByDocumentUid returns the most recently created deposit', async () => {
     const first = await dao.createDeposit(baseDepositParams)
     const second = await dao.createDeposit(baseDepositParams)
-    // Touch `first` after `second` so it becomes the most recently updated.
+    // Updating `first` after `second` does not make it the latest one.
     await dao.updateStatusFromHal(first.id, HalDepositStatus.verify, null)
 
     const latest = await dao.findLatestByDocumentUid(DOC_UID)
-    expect(latest?.id).toBe(first.id)
-    expect(second.id).not.toBe(first.id)
+    expect(latest?.id).toBe(second.id)
   })
 })

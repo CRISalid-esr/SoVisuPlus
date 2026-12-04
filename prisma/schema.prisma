@@ -173,6 +173,8 @@ model HalDeposit {
 
   @@index([status])
   @@index([refreshRequestedAt])
+  // Serves the "latest deposit per document" query (DISTINCT ON … ORDER BY createdAt DESC, id DESC)
+  @@index([documentId, createdAt(sort: Desc), id(sort: Desc)])
 }
 
 model HalDepositFile {

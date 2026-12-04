@@ -320,7 +320,10 @@ describe('DocumentsPage Component', () => {
         columnFilters: JSON.stringify([
           { id: 'structures', value: [] },
           { id: 'concepts', value: [] },
-          { id: 'halStatus', value: ['outside_hal'] },
+          {
+            id: 'halStatus',
+            value: ['in_moderation', 'action_required', 'outside_hal'],
+          },
         ]),
         contributorType: 'person',
         contributorUid: '',

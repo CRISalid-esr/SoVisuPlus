@@ -94,13 +94,13 @@ export class HalDepositDAO extends AbstractDAO {
     return deposit
   }
 
-  /** Latest deposit for a document (by updatedAt), regardless of which person triggered it. */
+  /** Latest deposit for a document (by createdAt), regardless of which person triggered it. */
   async findLatestByDocumentUid(
     documentUid: string,
   ): Promise<HalDeposit | null> {
     const db = await this.prismaClient.halDeposit.findFirst({
       where: { document: { uid: documentUid } },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: depositInclude,
     })
     return db ? HalDeposit.fromDb(db) : null

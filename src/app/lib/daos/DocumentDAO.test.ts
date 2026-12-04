@@ -60,6 +60,7 @@ jest.mock('@prisma/client', () => {
     $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
       fn(mockPrismaClient),
     ),
+    $queryRaw: jest.fn(),
     document: {
       findUnique: jest.fn(),
       create: jest.fn(),
@@ -115,6 +116,29 @@ jest.mock('@prisma/client', () => {
 
 const mockPrisma = new PrismaClient()
 
+// Minimal document row returned by the publications list query
+const mockDbDocumentForDeposit = {
+  id: 1,
+  uid: 'doc-deposit',
+  documentType: DocumentType.Document,
+  oaStatus: null,
+  titles: [],
+  abstracts: [],
+  subjects: [],
+  contributions: [],
+  records: [],
+  state: 'default',
+  publicationDate: null,
+  publicationDateStart: null,
+  publicationDateEnd: null,
+  upwOAStatus: null,
+  journalId: null,
+  journal: null,
+  volume: null,
+  issue: null,
+  pages: null,
+}
+
 describe('DocumentDAO', () => {
   let documentDAO: DocumentDAO
   beforeEach(() => {
@@ -123,6 +147,7 @@ describe('DocumentDAO', () => {
     process.env.PERSPECTIVE_ROLES_FILTER = '["author","co-author"]'
     process.env.NEXT_PUBLIC_SUPPORTED_LOCALES = 'en,fr'
     jest.clearAllMocks()
+    ;(mockPrisma.$queryRaw as jest.Mock).mockResolvedValue([])
     documentDAO = new DocumentDAO()
   })
 
@@ -1030,6 +1055,11 @@ describe('DocumentDAO', () => {
             identifiers: true,
           },
         },
+        deposits: {
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 1,
+          select: { status: true },
+        },
       },
     })
   })
@@ -1154,6 +1184,11 @@ describe('DocumentDAO', () => {
             identifiers: true,
           },
         },
+        deposits: {
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 1,
+          select: { status: true },
+        },
       },
     })
   })
@@ -1192,6 +1227,7 @@ describe('DocumentDAO', () => {
                     platform: 'hal',
                   },
                 },
+                id: { notIn: [] },
               },
             ],
           },
@@ -1273,8 +1309,88 @@ describe('DocumentDAO', () => {
             identifiers: true,
           },
         },
+        deposits: {
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 1,
+          select: { status: true },
+        },
       },
     })
+  })
+
+  it.each([
+    ['in_moderation', true, { in: [1, 3] }],
+    ['action_required', true, { in: [2, 4] }],
+    ['outside_hal', true, { notIn: [1, 3, 2, 4] }],
+    ['in_moderation', false, { in: [1, 3] }],
+    ['action_required', false, { in: [] }],
+    ['outside_hal', false, { notIn: [1, 3] }],
+  ])(
+    'should filter by %s HAL status type from the latest deposits (depositor: %s)',
+    async (halStatus, showsActionRequiredDeposits, idFilter) => {
+      ;(mockPrisma.$queryRaw as jest.Mock).mockResolvedValue([
+        { documentId: 1, status: 'verify' },
+        { documentId: 2, status: 'update' },
+        { documentId: 3, status: 'accept' },
+        { documentId: 4, status: 'error' },
+        { documentId: 5, status: 'pending' },
+      ])
+
+      await documentDAO.fetchDocuments({
+        searchTerm: '',
+        searchLang: 'en',
+        page: 1,
+        pageSize: 10,
+        columnFilters: [{ id: 'halStatus', value: [halStatus] }],
+        sorting: [],
+        contributorUids: ['local-123'],
+        halCollectionCodes: ['ABC'],
+        areHalCollectionCodesOmitted: false,
+        showsActionRequiredDeposits,
+      })
+
+      const [{ where }] = (mockPrisma.document.findMany as jest.Mock).mock
+        .calls[0]
+      expect(where.AND).toContainEqual({
+        OR: [{ records: { none: { platform: 'hal' } }, id: idFilter }],
+      })
+    },
+  )
+
+  it('should expose the latest deposit status of each document', async () => {
+    ;(mockPrisma.document.findMany as jest.Mock).mockResolvedValue([
+      { ...mockDbDocumentForDeposit, deposits: [{ status: 'update' }] },
+    ])
+
+    const { documents } = await documentDAO.fetchDocuments({
+      searchTerm: '',
+      searchLang: 'en',
+      page: 1,
+      pageSize: 10,
+      columnFilters: [],
+      sorting: [],
+      contributorUids: ['local-123'],
+      halCollectionCodes: [],
+      areHalCollectionCodesOmitted: false,
+    })
+
+    expect(documents[0].halDepositStatus).toBe('update')
+  })
+
+  it('should not query the latest deposits without a deposit-related halStatus filter', async () => {
+    await documentDAO.fetchDocuments({
+      searchTerm: '',
+      searchLang: 'en',
+      page: 1,
+      pageSize: 10,
+      columnFilters: [{ id: 'halStatus', value: ['in_collection'] }],
+      sorting: [],
+      contributorUids: ['local-123'],
+      halCollectionCodes: ['ABC'],
+      areHalCollectionCodesOmitted: false,
+    })
+
+    expect(mockPrisma.$queryRaw).not.toHaveBeenCalled()
   })
 
   it('should filter valid HAL records in incomplete HAL deposit tab', async () => {
@@ -1395,6 +1511,11 @@ describe('DocumentDAO', () => {
           include: {
             identifiers: true,
           },
+        },
+        deposits: {
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 1,
+          select: { status: true },
         },
       },
     })

@@ -1,13 +1,22 @@
-import { DocumentWithRelations as DbDocument } from '@/prisma-schema/extended-client'
+import {
+  DocumentWithRelations as DbDocument,
+  documentLatestHalDepositInclude,
+} from '@/prisma-schema/extended-client'
 import {
   AuthorityOrganization as DbAuthorityOrganization,
   Concept as DbConcept,
   DocumentState,
+  HalDepositStatus,
   OAStatus,
   Person as DbPerson,
   Prisma,
 } from '@prisma/client'
-import { Document, DocumentType } from '@/types/Document'
+import {
+  ACTION_REQUIRED_DEPOSIT_STATUSES,
+  Document,
+  DocumentType,
+  IN_MODERATION_DEPOSIT_STATUSES,
+} from '@/types/Document'
 import { AbstractDAO } from '@/lib/daos/AbstractDAO'
 import { PersonDAO } from './PersonDAO'
 import { SourcePersonDAO } from '@/lib/daos/SourcePersonDAO'
@@ -24,7 +33,10 @@ import { PublicationIdentifier } from '@/types/PublicationIdentifier'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library'
 import { Literal, LiteralJson } from '@/types/Literal'
 import { AuthorityOrganizationDAO } from '@/lib/daos/AuthorityOrganizationDAO'
-import { HalStatusFilterValue } from '@/types/HalStatusFilter'
+import {
+  halStatusFilterDependsOnDeposits,
+  HalStatusFilterValue,
+} from '@/types/HalStatusFilter'
 import { DashboardDocumentData } from '@/types/DashboardDocumentData'
 import { batchPageArgs, fetchInBatches } from '@/lib/daos/fetchInBatches'
 import {
@@ -50,6 +62,8 @@ interface FetchDocumentsFromDBParams {
   contributorUids: string[]
   halCollectionCodes: string[]
   areHalCollectionCodesOmitted: boolean
+  // Whether the user may deposit on behalf of the perspective
+  showsActionRequiredDeposits?: boolean
 }
 
 // Mirrors FetchDocumentsFromDBParams minus paging and sorting.
@@ -60,10 +74,18 @@ interface CountDocumentsFromDBParams {
   contributorUids: string[]
   halCollectionCodes: string[]
   areHalCollectionCodesOmitted: boolean
+  // Whether the user may deposit on behalf of the perspective
+  showsActionRequiredDeposits?: boolean
 }
 
 /** Column filters matched as free text, like the global search term. */
 const TEXT_SEARCH_FILTER_IDS = ['titles', 'contributions', 'publishedIn']
+
+/** Documents whose latest HAL deposit is in moderation or awaits an action. */
+type PendingHalDepositDocumentIds = {
+  inModeration: number[]
+  actionRequired: number[]
+}
 
 export class DocumentDAO extends AbstractDAO {
   /**
@@ -539,6 +561,10 @@ export class DocumentDAO extends AbstractDAO {
       areHalCollectionCodesOmitted: boolean
     },
     searchVariants: Map<string, string[]> = new Map(),
+    pendingHalDeposits: PendingHalDepositDocumentIds = {
+      inModeration: [],
+      actionRequired: [],
+    },
   ): Prisma.DocumentWhereInput {
     const variantsOf = (token: string) => searchVariants.get(token) ?? [token]
     const containsAnyVariant = <Field extends string>(
@@ -816,12 +842,33 @@ export class DocumentDAO extends AbstractDAO {
             })
           }
 
+          // Without HAL record, the badge follows the latest deposit's status
+          if (type === HalStatusFilterValue.ActionRequired) {
+            halStatusOr.push({
+              records: { none: { platform: halPlatform } },
+              id: { in: pendingHalDeposits.actionRequired },
+            })
+          }
+
+          if (type === HalStatusFilterValue.InModeration) {
+            halStatusOr.push({
+              records: { none: { platform: halPlatform } },
+              id: { in: pendingHalDeposits.inModeration },
+            })
+          }
+
           if (type === HalStatusFilterValue.OutsideHal) {
             halStatusOr.push({
               records: {
                 none: {
                   platform: halPlatform,
                 },
+              },
+              id: {
+                notIn: [
+                  ...pendingHalDeposits.inModeration,
+                  ...pendingHalDeposits.actionRequired,
+                ],
               },
             })
           }
@@ -936,6 +983,7 @@ export class DocumentDAO extends AbstractDAO {
     const where = this.createFetchDocumentsWhere(
       params,
       await this.expandTextSearch(params),
+      await this.fetchPendingHalDepositDocumentIds(params),
     )
     const orderBy = this.createFetchDocumentsOrderBy(params)
 
@@ -999,6 +1047,7 @@ export class DocumentDAO extends AbstractDAO {
             identifiers: true,
           },
         },
+        ...documentLatestHalDepositInclude,
       },
     })
 
@@ -1176,8 +1225,52 @@ export class DocumentDAO extends AbstractDAO {
       where: this.createFetchDocumentsWhere(
         params,
         await this.expandTextSearch(params),
+        await this.fetchPendingHalDepositDocumentIds(params),
       ),
     })
+  }
+
+  /**
+   * Ids of the documents without HAL record whose latest HAL deposit (by
+   * creation date) is in moderation or awaits an action. Prisma cannot express
+   * "latest related row" in a where clause, hence the raw query; only run when
+   * the halStatus filter needs it. Excluding documents with a HAL record keeps
+   * the lists small: they only hold deposits not harvested yet.
+   */
+  private async fetchPendingHalDepositDocumentIds({
+    columnFilters,
+    showsActionRequiredDeposits = false,
+  }: CountDocumentsFromDBParams): Promise<PendingHalDepositDocumentIds> {
+    if (!halStatusFilterDependsOnDeposits(columnFilters)) {
+      return { inModeration: [], actionRequired: [] }
+    }
+
+    const rows = await this.prismaClient.$queryRaw<
+      { documentId: number; status: HalDepositStatus }[]
+    >`
+      SELECT "documentId", status
+      FROM (
+        SELECT DISTINCT ON ("documentId") "documentId", status
+        FROM "HalDeposit"
+        ORDER BY "documentId", "createdAt" DESC, id DESC
+      ) latest
+      WHERE NOT EXISTS (
+        SELECT 1 FROM "DocumentRecord" record
+        WHERE record."documentId" = latest."documentId"
+          AND record.platform::text = ${getBibliographicPlatformDbValue(BibliographicPlatform.HAL)}
+      )
+    `
+    const idsWith = (statuses: HalDepositStatus[]) =>
+      rows
+        .filter((row) => statuses.includes(row.status))
+        .map((row) => row.documentId)
+    return {
+      inModeration: idsWith(IN_MODERATION_DEPOSIT_STATUSES),
+      // Hidden from non-depositors: these documents then count as outside HAL
+      actionRequired: showsActionRequiredDeposits
+        ? idsWith(ACTION_REQUIRED_DEPOSIT_STATUSES)
+        : [],
+    }
   }
 
   /** Typo variants of the words of the global search and text filters. */

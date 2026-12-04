@@ -5,9 +5,30 @@ import { DocumentRecord, DocumentRecordJson } from '@/types/DocumentRecord'
 import { Literal } from '@/types/Literal'
 import { getStringInLocale } from '@/utils/getStringInLocale'
 import { Journal, JournalJson } from '@/types/Journal'
-import { DocumentState, DocumentType, OAStatus } from '@prisma/client'
+import {
+  DocumentState,
+  DocumentType,
+  HalDepositStatus,
+  OAStatus,
+} from '@prisma/client'
 import { Authorizable, AuthorizationProperties } from '@/types/authorizable'
 import { organizationPerimeterFromMemberships } from '@/types/organizationScopes'
+
+/** Latest HAL deposit statuses shown as "in moderation" while the document has no HAL record. */
+export const IN_MODERATION_DEPOSIT_STATUSES: HalDepositStatus[] = [
+  HalDepositStatus.verify,
+  HalDepositStatus.accept,
+]
+
+/**
+ * Latest HAL deposit statuses shown as "action required" while the document
+ * has no HAL record. Only revealed to users who may deposit on behalf of the
+ * perspective; others see these documents as outside HAL.
+ */
+export const ACTION_REQUIRED_DEPOSIT_STATUSES: HalDepositStatus[] = [
+  HalDepositStatus.update,
+  HalDepositStatus.error,
+]
 
 interface DocumentJson {
   uid: string
@@ -23,6 +44,7 @@ interface DocumentJson {
   contributions: Array<ContributionJson>
   records: Array<DocumentRecordJson>
   state: DocumentState
+  halDepositStatus?: HalDepositStatus | null
   journal?: JournalJson
   volume?: string
   issue?: string
@@ -48,6 +70,7 @@ class Document implements Authorizable {
     public volume?: string,
     public issue?: string,
     public pages?: string,
+    public halDepositStatus: HalDepositStatus | null = null,
   ) {}
 
   getTitleInLocale(localeNumber: number): string {
@@ -112,6 +135,7 @@ class Document implements Authorizable {
       document.volume || undefined,
       document.issue || undefined,
       document.pages || undefined,
+      document.halDepositStatus ?? null,
     )
   }
 
@@ -138,6 +162,7 @@ class Document implements Authorizable {
       document.volume || undefined,
       document.issue || undefined,
       document.pages || undefined,
+      document.deposits?.[0]?.status ?? null,
     )
   }
 
