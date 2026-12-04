@@ -24,9 +24,19 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 export type OutsideHalCardProps = {
   onClose: () => void
   documentUid: string | null
+  // Texts address the user only on their own perspective
+  ownPerspective: boolean
+  canDeposit: boolean
+  canEditIdentifiers: boolean
 }
 
-const OutsideHalCard = ({ onClose, documentUid }: OutsideHalCardProps) => {
+const OutsideHalCard = ({
+  onClose,
+  documentUid,
+  ownPerspective,
+  canDeposit,
+  canEditIdentifiers,
+}: OutsideHalCardProps) => {
   const theme = useTheme()
   const router = useRouter()
   const pathname = usePathname()
@@ -89,33 +99,47 @@ const OutsideHalCard = ({ onClose, documentUid }: OutsideHalCardProps) => {
               backgroundColor: 'transparent',
             }}
           >
-            <AlertTitle
-              sx={{ fontSize: '12px' }}
-            >{t`documents_page_hal_status_badge_not_in_hal_tooltip_card_info_box_header`}</AlertTitle>
+            <AlertTitle sx={{ fontSize: '12px' }}>
+              {ownPerspective
+                ? t`documents_page_hal_status_badge_not_in_hal_tooltip_card_info_box_header`
+                : t`documents_page_hal_status_badge_not_in_hal_tooltip_card_info_box_header_other`}
+            </AlertTitle>
           </Alert>
           <Typography sx={{ fontSize: '12px', wordBreak: 'break-word' }}>
-            {t`documents_page_hal_status_badge_tooltip_card_not_in_hal_label`}
+            {ownPerspective
+              ? t`documents_page_hal_status_badge_tooltip_card_not_in_hal_label`
+              : t`documents_page_hal_status_badge_tooltip_card_not_in_hal_label_other`}
           </Typography>
-          <Button
-            variant={'contained'}
-            sx={{ fontSize: '12px', wordBreak: 'break-word' }}
-            onClick={navigateToAddInHALPage}
-            startIcon={<SaveAlt />}
-          >
-            <Trans>
-              documents_page_hal_status_badge_not_in_hal_tooltip_card_download_button
-            </Trans>
-          </Button>
-          <Typography
-            sx={{ fontSize: '12px', wordBreak: 'break-word', gap: 1 }}
-          >
-            {t`documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_label` +
-              ' '}
-            <Link
-              component='button'
-              onClick={() => router.push(`/${lang}/account`)}
-            >{t`documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_link`}</Link>
-          </Typography>
+          {canDeposit && (
+            <Button
+              variant={'contained'}
+              sx={{ fontSize: '12px', wordBreak: 'break-word' }}
+              onClick={navigateToAddInHALPage}
+              startIcon={<SaveAlt />}
+            >
+              <Trans>
+                documents_page_hal_status_badge_not_in_hal_tooltip_card_download_button
+              </Trans>
+            </Button>
+          )}
+          {canEditIdentifiers && (
+            <Typography
+              sx={{ fontSize: '12px', wordBreak: 'break-word', gap: 1 }}
+            >
+              {(ownPerspective
+                ? t`documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_label`
+                : t`documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_label_other`) +
+                ' '}
+              <Link
+                component='button'
+                onClick={() => router.push(`/${lang}/account`)}
+              >
+                {ownPerspective
+                  ? t`documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_link`
+                  : t`documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_link_other`}
+              </Link>
+            </Typography>
+          )}
         </Stack>
       </CardContent>
     </Card>
