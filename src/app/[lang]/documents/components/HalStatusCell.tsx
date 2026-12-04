@@ -1,9 +1,16 @@
 import AttachFileIcon from '@mui/icons-material/AttachFile'
 
 import useStore from '@/stores/global_store'
-import { Document } from '@/types/Document'
+import {
+  ACTION_REQUIRED_DEPOSIT_STATUSES,
+  Document,
+  IN_MODERATION_DEPOSIT_STATUSES,
+} from '@/types/Document'
 import { BibliographicPlatform } from '@/types/BibliographicPlatform'
-import HalStatusCellBadge, { HalStatusCellType } from './HalStatusCellBadge'
+import HalStatusCellBadge, {
+  HalActionRights,
+  HalStatusCellType,
+} from './HalStatusCellBadge'
 import AttachFileOffIcon from '@/app/theme/icons/AttachFileOffIcon'
 import { isPerson, Person } from '@/types/Person'
 import { PersonIdentifierType } from '@/types/PersonIdentifier'
@@ -22,7 +29,13 @@ const halSubmitTypeToHalSubmitTypeIcon = (halSubmitType: string | null) => {
   }
 }
 
-const HalStatusCell = ({ row }: { row: { original: Document } }) => {
+const HalStatusCell = ({
+  row,
+  rights,
+}: {
+  row: { original: Document }
+  rights?: HalActionRights
+}) => {
   const { currentPerspective } = useStore((state) => state.user)
 
   const halRecord = row.original.records.find(
@@ -30,69 +43,100 @@ const HalStatusCell = ({ row }: { row: { original: Document } }) => {
   )
 
   if (!halRecord) {
+    const { halDepositStatus } = row.original
+    if (
+      halDepositStatus &&
+      ACTION_REQUIRED_DEPOSIT_STATUSES.includes(halDepositStatus)
+    ) {
+      return (
+        <HalStatusCellBadge
+          rights={rights}
+          type={HalStatusCellType.ActionRequired}
+          halDepositStatus={halDepositStatus}
+          documentUid={row.original.uid}
+        />
+      )
+    }
+    if (
+      halDepositStatus &&
+      IN_MODERATION_DEPOSIT_STATUSES.includes(halDepositStatus)
+    ) {
+      return (
+        <HalStatusCellBadge
+          rights={rights}
+          type={HalStatusCellType.InModeration}
+          halDepositStatus={halDepositStatus}
+          documentUid={row.original.uid}
+        />
+      )
+    }
     if (isPerson(currentPerspective)) {
       const person = currentPerspective as Person
       return person.hasIdentifier(PersonIdentifierType.idhals) ? (
         <HalStatusCellBadge
+          rights={rights}
           type={HalStatusCellType.OutsideHal}
           documentUid={row.original.uid}
         />
       ) : (
-        <HalStatusCellBadge type={HalStatusCellType.OutsideHalMissingId} />
+        <HalStatusCellBadge
+          rights={rights}
+          type={HalStatusCellType.OutsideHalMissingId}
+        />
       )
     }
     if (isResearchUnit(currentPerspective)) {
       const unit = currentPerspective as OrganizationUnit
       return unit.hasIdHAL() ? (
         <HalStatusCellBadge
+          rights={rights}
           type={HalStatusCellType.OutsideHal}
           documentUid={row.original.uid}
         />
       ) : (
-        <HalStatusCellBadge type={HalStatusCellType.OutsideHalMissingId} />
+        <HalStatusCellBadge
+          rights={rights}
+          type={HalStatusCellType.OutsideHalMissingId}
+        />
       )
     }
     return (
       <HalStatusCellBadge
+        rights={rights}
         type={HalStatusCellType.OutsideHal}
         documentUid={row.original.uid}
       />
     )
   }
 
-  const { url, halSubmitType } = halRecord
+  const { halSubmitType } = halRecord
   const halSubmitTypeIcon = halSubmitTypeToHalSubmitTypeIcon(halSubmitType)
 
   const collections = halRecord.matchingHalCollectionLabels(currentPerspective)
 
-  const hasBeenUpdated = row.original.hasBeenUpdated()
-
-  if (collections && !hasBeenUpdated) {
+  // Document.hasBeenUpdated (changes made in SoVisu+ since the HAL record) is
+  // not shown yet: it will get its own badge once implemented
+  if (collections) {
     return (
       <HalStatusCellBadge
+        rights={rights}
         type={HalStatusCellType.InCollection}
         icon={halSubmitTypeIcon}
         halSubmitType={halSubmitType}
         acronyms={collections}
-        halUrl={url}
       />
     )
   }
 
-  const acronyms = (currentPerspective?.currentHalCollectionUnits ?? []).map(
-    halCollectionUnitLabel,
-  )
-
   return (
     <HalStatusCellBadge
-      type={HalStatusCellType.NotInSyncWithCollection}
+      rights={rights}
+      type={HalStatusCellType.OutOfCollection}
       icon={halSubmitTypeIcon}
-      acronyms={acronyms}
       halSubmitType={halSubmitType}
-      hasBeenUpdated={hasBeenUpdated}
-      isOutOfCollection={!collections}
-      halUrl={url}
-      documentUid={row.original.uid}
+      acronyms={(currentPerspective?.currentHalCollectionUnits ?? []).map(
+        halCollectionUnitLabel,
+      )}
     />
   )
 }

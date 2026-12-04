@@ -16,10 +16,8 @@ import { PermissionAction, PermissionSubject } from '@/types/Permission'
 import { Person } from '@/types/Person'
 import { PersonMembership } from '@/types/PersonMembership'
 import { PersonIdentifier } from '@/types/PersonIdentifier'
-import {
-  canDepositForStructure,
-  eligibleDepositContributors,
-} from './eligibleDepositContributors'
+import { eligibleDepositContributors } from './eligibleDepositContributors'
+import { canDepositForStructure } from '@/app/auth/halDepositAbility'
 
 const unit = new OrganizationUnit(
   'unit-1',

@@ -8,6 +8,12 @@ import { ConceptDAO } from '@/lib/daos/ConceptDAO'
 import { Concept } from '@/types/Concept'
 import { Literal } from '@/types/Literal'
 import { HalDepositDAO } from '@/lib/daos/HalDepositDAO'
+import { PersonDAO } from '@/lib/daos/PersonDAO'
+import { Person } from '@/types/Person'
+import { abilityFromAuthzContext } from '@/app/auth/ability'
+import { makeAssignment, makeAuthzContext } from '@/app/auth/context'
+import { PermissionAction, PermissionSubject } from '@/types/Permission'
+import { EntityType } from '@prisma/client'
 
 jest.mock('@/lib/daos/DocumentDAO')
 jest.mock('@/lib/daos/UserDAO')
@@ -150,6 +156,7 @@ describe('DocumentService', () => {
     const dbParams = {
       ...params,
       contributorUids: [params.contributorUid],
+      showsActionRequiredDeposits: false,
     }
     delete (dbParams as Partial<typeof dbParams>).contributorUid
     delete (dbParams as Partial<typeof dbParams>).contributorType
@@ -177,6 +184,7 @@ describe('DocumentService', () => {
     const dbParams = {
       ...params,
       contributorUids: [params.contributorUid],
+      showsActionRequiredDeposits: false,
     }
     delete (dbParams as Partial<typeof dbParams>).contributorUid
     delete (dbParams as Partial<typeof dbParams>).contributorType
@@ -213,11 +221,126 @@ describe('DocumentService', () => {
     const dbParams = {
       ...params,
       contributorUids: [params.contributorUid],
+      showsActionRequiredDeposits: false,
     }
     delete (dbParams as Partial<typeof dbParams>).contributorUid
     delete (dbParams as Partial<typeof dbParams>).contributorType
 
     expect(mockFetchDocuments).toHaveBeenCalledWith(dbParams)
+  })
+
+  describe('deposits awaiting an action', () => {
+    const ability = abilityFromAuthzContext(undefined)
+    const listParams = (columnFilters: { id: string; value: string[] }[]) => ({
+      searchTerm: '',
+      searchLang: 'en',
+      page: 1,
+      pageSize: 10,
+      columnFilters,
+      sorting: [],
+      contributorUid: 'local-124',
+      contributorType: 'person' as AgentType,
+      halCollectionCodes: [],
+      areHalCollectionCodesOmitted: false,
+      ability,
+    })
+
+    it.each([
+      [true, 'update'],
+      [false, null],
+    ])(
+      'reveals an action-required status only to depositors (depositor: %s)',
+      async (canDeposit, expectedUpdate) => {
+        jest
+          .spyOn(documentService, 'canDepositForPerspective')
+          .mockResolvedValue(canDeposit)
+        mockFetchDocuments.mockResolvedValue({
+          documents: [
+            { uid: 'doc-update', halDepositStatus: 'update' },
+            { uid: 'doc-verify', halDepositStatus: 'verify' },
+          ],
+          totalItems: 2,
+        })
+
+        const { documents } = await documentService.fetchDocuments(
+          listParams([]),
+        )
+
+        expect(documents.map((document) => document.halDepositStatus)).toEqual([
+          expectedUpdate,
+          'verify',
+        ])
+      },
+    )
+
+    it('does not ask for action-required deposits when the filter does not depend on the right', async () => {
+      jest
+        .spyOn(documentService, 'canDepositForPerspective')
+        .mockResolvedValue(true)
+      mockFetchDocuments.mockResolvedValue({
+        documents: [{ uid: 'doc-verify', halDepositStatus: 'verify' }],
+        totalItems: 1,
+      })
+
+      await documentService.fetchDocuments(
+        listParams([{ id: 'halStatus', value: ['in_moderation'] }]),
+      )
+
+      expect(mockFetchDocuments).toHaveBeenCalledWith(
+        expect.objectContaining({ showsActionRequiredDeposits: false }),
+      )
+    })
+
+    it('checks the right once for a filter that depends on it', async () => {
+      const check = jest
+        .spyOn(documentService, 'canDepositForPerspective')
+        .mockResolvedValue(true)
+      mockFetchDocuments.mockResolvedValue({
+        documents: [{ uid: 'doc-update', halDepositStatus: 'update' }],
+        totalItems: 1,
+      })
+
+      await documentService.fetchDocuments(
+        listParams([{ id: 'halStatus', value: ['action_required'] }]),
+      )
+
+      expect(check).toHaveBeenCalledTimes(1)
+      expect(check).toHaveBeenCalledWith(ability, 'local-124', 'person')
+      expect(mockFetchDocuments).toHaveBeenCalledWith(
+        expect.objectContaining({ showsActionRequiredDeposits: true }),
+      )
+    })
+
+    it.each([
+      [['outside_hal'], true, 1],
+      [['in_collection'], false, 0],
+    ])(
+      'checks the right for a count only when the filter depends on it (%s)',
+      async (value, expectedShows, expectedChecks) => {
+        const check = jest
+          .spyOn(documentService, 'canDepositForPerspective')
+          .mockResolvedValue(true)
+        mockCountDocuments.mockResolvedValue(1)
+
+        await documentService.countDocuments({
+          searchTerm: '',
+          searchLang: 'en',
+          columnFilters: [{ id: 'halStatus', value }],
+          contributorUid: 'local-124',
+          contributorType: 'person' as AgentType,
+          halCollectionCodes: [],
+          areHalCollectionCodesOmitted: false,
+          ability,
+        })
+
+        expect(check).toHaveBeenCalledTimes(expectedChecks)
+        expect(mockCountDocuments).toHaveBeenCalledWith(
+          expect.objectContaining({
+            showsActionRequiredDeposits: expectedShows,
+          }),
+        )
+      },
+    )
   })
 
   it('should throw an error when fetchDocumentsFromDB fails', async () => {
@@ -243,6 +366,7 @@ describe('DocumentService', () => {
     const dbParams = {
       ...params,
       contributorUids: [params.contributorUid],
+      showsActionRequiredDeposits: false,
     }
     delete (dbParams as Partial<typeof dbParams>).contributorUid
     delete (dbParams as Partial<typeof dbParams>).contributorType
@@ -1233,5 +1357,71 @@ describe('DocumentService', () => {
       expectCalledInTransaction(mockCreateDeposit)
       expectCalledInTransaction(mockAddFiles)
     })
+  })
+})
+
+describe('DocumentService.canDepositForPerspective', () => {
+  const ability = abilityFromAuthzContext(
+    makeAuthzContext({
+      personUid: 'me',
+      roleAssignments: [
+        makeAssignment(
+          'document_depositor',
+          [
+            {
+              action: PermissionAction.deposit_hal,
+              subject: PermissionSubject.Person,
+            },
+          ],
+          [{ entityType: EntityType.Person, entityUid: 'me' }],
+        ),
+      ],
+    }),
+  )
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('checks the right on the perspective person', async () => {
+    jest
+      .spyOn(PersonDAO.prototype, 'fetchPersonByUid')
+      .mockImplementation(async (uid: string) =>
+        uid === 'unknown'
+          ? null
+          : new Person(uid, false, null, null, 'F', 'L', [], [], 'person'),
+      )
+    const service = new DocumentService()
+
+    await expect(
+      service.canDepositForPerspective(ability, 'me', 'person'),
+    ).resolves.toBe(true)
+    await expect(
+      service.canDepositForPerspective(ability, 'other', 'person'),
+    ).resolves.toBe(false)
+    await expect(
+      service.canDepositForPerspective(ability, 'unknown', 'person'),
+    ).resolves.toBe(false)
+  })
+
+  it('denies without ability or perspective, without reading the person', async () => {
+    const fetchPerson = jest.spyOn(PersonDAO.prototype, 'fetchPersonByUid')
+    const service = new DocumentService()
+
+    await expect(
+      service.canDepositForPerspective(undefined, 'me', 'person'),
+    ).resolves.toBe(false)
+    await expect(
+      service.canDepositForPerspective(ability, null, 'person'),
+    ).resolves.toBe(false)
+    expect(fetchPerson).not.toHaveBeenCalled()
+  })
+
+  it('checks the right on a structure perspective', async () => {
+    const service = new DocumentService()
+
+    await expect(
+      service.canDepositForPerspective(ability, 'unit-1', 'research_unit'),
+    ).resolves.toBe(false)
   })
 })

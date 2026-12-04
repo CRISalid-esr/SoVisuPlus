@@ -9,7 +9,10 @@ import {
   PersonIdentifierType,
 } from '@/types/PersonIdentifier'
 import { DocumentTypeService } from '@/lib/services/DocumentTypeService'
-import { DocumentType } from '@/types/Document'
+import {
+  ACTION_REQUIRED_DEPOSIT_STATUSES,
+  DocumentType,
+} from '@/types/Document'
 import { Concept, ConceptJson } from '@/types/Concept'
 import { ConceptDAO } from '@/lib/daos/ConceptDAO'
 import {
@@ -24,6 +27,12 @@ import { ContributionActionParameters } from '@/types/ContributionAction'
 import { InputJsonValue } from '@prisma/client/runtime/library'
 import { DashboardDocumentData } from '@/types/DashboardDocumentData'
 import { runInTransaction } from '@/lib/daos/transaction'
+import { halStatusFilterDependsOnDepositRight } from '@/types/HalStatusFilter'
+import type { AppAbility } from '@/types/authz'
+import {
+  canDepositFor,
+  canDepositForStructure,
+} from '@/app/auth/halDepositAbility'
 
 type ColumnFilter =
   | { id: 'date'; value: [string | null, string | null] }
@@ -40,6 +49,8 @@ interface FetchDocumentsParams {
   contributorType: AgentType
   halCollectionCodes: string[]
   areHalCollectionCodesOmitted: boolean
+  // Rights of the user, to reveal deposits awaiting an action to depositors only
+  ability?: AppAbility
 }
 
 // Mirrors FetchDocumentsParams minus paging and sorting.
@@ -51,6 +62,8 @@ interface CountDocumentsParams {
   contributorType: AgentType
   halCollectionCodes: string[]
   areHalCollectionCodesOmitted: boolean
+  // Rights of the user, to reveal deposits awaiting an action to depositors only
+  ability?: AppAbility
 }
 
 export class DocumentService {
@@ -69,6 +82,20 @@ export class DocumentService {
   // ─── HAL deposits ─────────────────────────────────────────────────────────
   // The go-between for the deposit API routes and HalDepositDAO. Deposits are made on behalf
   // of the perspective person carried by the request, not the authenticated user.
+
+  /** Whether the user may deposit on behalf of the perspective (a person, or a structure's members). */
+  async canDepositForPerspective(
+    ability: AppAbility | undefined,
+    contributorUid: string | null,
+    contributorType: AgentType,
+  ): Promise<boolean> {
+    if (!ability || !contributorUid) return false
+    if (contributorType !== 'person') {
+      return canDepositForStructure(ability, contributorUid)
+    }
+    const person = await this.personDAO.fetchPersonByUid(contributorUid)
+    return !!person && canDepositFor(ability, person)
+  }
 
   /** Fetch the perspective person (for the server-side authz + eligibility checks). */
   async getPersonByUid(uid: string): Promise<Person | null> {
@@ -190,6 +217,7 @@ export class DocumentService {
     contributorType,
     halCollectionCodes,
     areHalCollectionCodesOmitted,
+    ability,
   }: FetchDocumentsParams) {
     const contributorUids = await this.buildContributorUidArray(
       contributorUid,
@@ -203,6 +231,13 @@ export class DocumentService {
     const expandedColumnFilters = this.expandedColumnFilters(columnFilters)
 
     try {
+      const canDeposit = await this.canDepositForPerspective(
+        ability,
+        contributorUid,
+        contributorType,
+      )
+      const showsActionRequiredDeposits =
+        halStatusFilterDependsOnDepositRight(columnFilters) && canDeposit
       const { documents, totalItems } = await this.documentDAO.fetchDocuments({
         searchTerm,
         searchLang: searchLang,
@@ -213,7 +248,19 @@ export class DocumentService {
         contributorUids,
         halCollectionCodes,
         areHalCollectionCodesOmitted,
+        showsActionRequiredDeposits,
       })
+      // A deposit awaiting an action is only revealed to its potential depositors
+      const awaitingAction = documents.filter(
+        (document) =>
+          document.halDepositStatus &&
+          ACTION_REQUIRED_DEPOSIT_STATUSES.includes(document.halDepositStatus),
+      )
+      if (awaitingAction.length > 0 && !canDeposit) {
+        awaitingAction.forEach((document) => {
+          document.halDepositStatus = null
+        })
+      }
       return { documents, totalItems }
     } catch (error) {
       console.error('Error in service layer:', error)
@@ -286,6 +333,7 @@ export class DocumentService {
     contributorType,
     halCollectionCodes,
     areHalCollectionCodesOmitted,
+    ability,
   }: CountDocumentsParams): Promise<number> {
     const contributorUids = await this.buildContributorUidArray(
       contributorUid,
@@ -297,6 +345,13 @@ export class DocumentService {
     }
 
     try {
+      const showsActionRequiredDeposits =
+        halStatusFilterDependsOnDepositRight(columnFilters) &&
+        (await this.canDepositForPerspective(
+          ability,
+          contributorUid,
+          contributorType,
+        ))
       return await this.documentDAO.countDocuments({
         searchTerm,
         searchLang,
@@ -304,6 +359,7 @@ export class DocumentService {
         contributorUids,
         halCollectionCodes,
         areHalCollectionCodesOmitted,
+        showsActionRequiredDeposits,
       })
     } catch (error) {
       console.error('Error in service layer:', error)

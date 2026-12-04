@@ -3,41 +3,13 @@
 import type { AppAbility } from '@/types/authz'
 import type { Document } from '@/types/Document'
 import type { Person } from '@/types/Person'
-import type { AuthorizationProperties } from '@/types/authorizable'
 import { PermissionAction } from '@/types/Permission'
+import { canDepositFor } from '@/app/auth/halDepositAbility'
 import { contributionMatchesRoles } from '@/utils/contributionMatchesRoles'
 import {
   personDepositBlockers,
   type PersonDepositBlocker,
 } from './halDepositGates'
-
-const canDepositFor = (
-  ability: AppAbility,
-  subject: Person | { authzProperties: AuthorizationProperties },
-): boolean =>
-  ability.can(PermissionAction.deposit_hal, subject) ||
-  ability.can(PermissionAction.deposit_hal_unauthenticated, subject)
-
-/**
- * Whether the user may deposit on behalf of the members of a structure.
- * Structure uids are unique, so the structure is put under every
- * organization scope type rather than resolving its type from its category.
- */
-export const canDepositForStructure = (
-  ability: AppAbility,
-  structureUid: string,
-): boolean =>
-  canDepositFor(ability, {
-    authzProperties: {
-      __type: 'Person',
-      perimeter: {
-        ResearchUnit: [structureUid],
-        Team: [structureUid],
-        Institution: [structureUid],
-        InstitutionDivision: [structureUid],
-      },
-    },
-  })
 
 export type EligibleDepositContributor = {
   person: Person

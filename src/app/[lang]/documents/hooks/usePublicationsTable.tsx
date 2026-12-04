@@ -53,6 +53,7 @@ import dayjs, { Dayjs } from 'dayjs'
 import { LocaleDateFormats } from '@/types/LocaleDateFormats'
 import HalStatusCell from '@/app/[lang]/documents/components/HalStatusCell'
 import HalStatusCellBadge, {
+  HalActionRights,
   HalStatusCellType,
 } from '@/app/[lang]/documents/components/HalStatusCellBadge'
 import { HalSubmitType, OAStatus } from '@prisma/client'
@@ -96,7 +97,9 @@ import {
 } from '@/types/HalStatusFilter'
 import { useSession } from 'next-auth/react'
 import { abilityFromAuthzContext } from '@/app/auth/ability'
+import { canDepositForPerspective } from '@/app/auth/halDepositAbility'
 import { PermissionAction } from '@/types/Permission'
+import { isPerson } from '@/types/Person'
 import {
   applyTabScope,
   normalizeDateFilters,
@@ -631,8 +634,22 @@ export const usePublicationsTable = (
 
   const typeOptions = useMemo(() => createDocTypeTree(_), [_])
 
-  // On the "outside HAL" tab the in-collection statuses can never match, so
-  // only the statuses listed in OUTSIDE_HAL_TAB_STATUSES are offered.
+  const canDeposit = useMemo(
+    () => canDepositForPerspective(ability, currentPerspective),
+    [ability, currentPerspective],
+  )
+  const halActionRights = useMemo<HalActionRights>(
+    () => ({
+      canDeposit,
+      canEditIdentifiers:
+        isPerson(currentPerspective) &&
+        ability.can(PermissionAction.update, currentPerspective, 'identifiers'),
+    }),
+    [ability, canDeposit, currentPerspective],
+  )
+
+  // On the "outside HAL" tab the in-HAL statuses can never match, so only the
+  // statuses listed in OUTSIDE_HAL_TAB_STATUSES are offered.
   const halStatusFilterSelectOptions = useMemo(() => {
     const options = [
       {
@@ -641,7 +658,6 @@ export const usePublicationsTable = (
             type={HalStatusCellType.InCollection}
             acronyms={[]}
             halSubmitType={HalSubmitType.file}
-            halUrl={''}
             isSingleLine
           />
         ),
@@ -650,17 +666,33 @@ export const usePublicationsTable = (
       {
         label: (
           <HalStatusCellBadge
-            type={HalStatusCellType.NotInSyncWithCollection}
+            type={HalStatusCellType.OutOfCollection}
             halSubmitType={HalSubmitType.file}
             acronyms={[]}
-            halUrl={''}
-            hasBeenUpdated={false}
-            isOutOfCollection={false}
+            isSingleLine
+          />
+        ),
+        value: HalStatusFilterValue.OutOfCollection,
+      },
+      {
+        label: (
+          <HalStatusCellBadge
+            type={HalStatusCellType.InModeration}
             isSingleLine
             documentUid={''}
           />
         ),
-        value: HalStatusFilterValue.OutOfCollection,
+        value: HalStatusFilterValue.InModeration,
+      },
+      {
+        label: (
+          <HalStatusCellBadge
+            type={HalStatusCellType.ActionRequired}
+            isSingleLine
+            documentUid={''}
+          />
+        ),
+        value: HalStatusFilterValue.ActionRequired,
       },
       {
         label: (
@@ -674,12 +706,19 @@ export const usePublicationsTable = (
       },
     ]
 
+    // A deposit awaiting an action is only revealed to its potential depositors
+    const visibleOptions = canDeposit
+      ? options
+      : options.filter(
+          (option) => option.value !== HalStatusFilterValue.ActionRequired,
+        )
+
     return selectedTab === OUTSIDE_HAL_TAB
-      ? options.filter((option) =>
+      ? visibleOptions.filter((option) =>
           OUTSIDE_HAL_TAB_STATUSES.includes(option.value),
         )
-      : options
-  }, [selectedTab])
+      : visibleOptions
+  }, [selectedTab, canDeposit])
 
   const columns = useMemo<
     MRT_ColumnDef<Document>[]
@@ -854,7 +893,7 @@ export const usePublicationsTable = (
         accessorKey: 'halStatus',
         header: t`documents_page_halStatus_column`,
         Cell({ row }) {
-          return <HalStatusCell row={row} />
+          return <HalStatusCell row={row} rights={halActionRights} />
         },
         filterVariant: 'multi-select',
         // @ts-expect-error: so that label accepts an Element
@@ -985,6 +1024,7 @@ export const usePublicationsTable = (
     _,
     typeOptions,
     halStatusFilterSelectOptions,
+    halActionRights,
   ])
   // The user has any selectable row only if they can merge at least one listed
   // document that isn't waiting for an update — drives the toolbar "select all"
