@@ -1,9 +1,11 @@
 import { Vocab } from '@/types/Vocab'
 import { VOCABS } from '@/lib/services/Vocabs'
 
+let mockAvailableVocabs = 'jel,aat,acm,mesh'
+
 jest.mock('@/utils/runtimeEnv', () => ({
   getRuntimeEnv: () => ({
-    NEXT_PUBLIC_AVAILABLE_VOCABS: 'jel,aat,acm,mesh',
+    NEXT_PUBLIC_AVAILABLE_VOCABS: mockAvailableVocabs,
   }),
 }))
 
@@ -198,5 +200,21 @@ describe('Vocab.iriToPageUrl', () => {
   it('falls back to the iri when no identifier is captured', () => {
     const iri = 'http://vocab.getty.edu/aat'
     expect(Vocab.iriToPageUrl(iri, 'AAT')).toEqual(iri)
+  })
+})
+
+describe('Vocab.getVocabs', () => {
+  afterEach(() => {
+    mockAvailableVocabs = 'jel,aat,acm,mesh'
+  })
+
+  it('ignores vocabularies missing from VOCABS', () => {
+    expect(Vocab.getVocabs()).toEqual(['jel', 'aat', 'acm'])
+  })
+
+  it('ignores vocabularies that are not searchable', () => {
+    mockAvailableVocabs = 'JEL,idref,wikidata,abes,elsst'
+    expect(Vocab.getVocabs()).toEqual(['jel', 'elsst'])
+    expect(Vocab.has('idref')).toBe(false)
   })
 })

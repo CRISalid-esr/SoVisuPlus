@@ -1,6 +1,8 @@
 /**The configuration metadata file for controlled vocabularies handled in the application
  * key : vocabulary acronym
  * value:
+ *  searchable : whether the vocabulary is implemented by the vocabulary search api (cvs).
+ *    A non searchable vocabulary is ignored by the search, even if listed in NEXT_PUBLIC_AVAILABLE_VOCABS.
  *  iriPatterns: array of vocabulary iri pattern. Should include a named group identifier.
  *  computeIdentifier : optional, computes the actual identifier from the captured identifier group
  *  displayIdentifier : optional, formats the identifier for display (identity by default)
@@ -14,6 +16,7 @@
 export const VOCABS: Record<
   string,
   {
+    searchable: boolean
     iriPatterns: RegExp[]
     computeIdentifier?: (captured: string) => string
     displayIdentifier?: (identifier: string) => string
@@ -25,6 +28,7 @@ export const VOCABS: Record<
   }
 > = {
   ['AAT']: {
+    searchable: true,
     iriPatterns: [
       RegExp(
         '^http://vocab\\.getty\\.edu/aat(?:/(?<identifier>[0-9]+))?(?:/.*)*$',
@@ -39,6 +43,7 @@ export const VOCABS: Record<
       encodeURIComponent(identifier),
   },
   ['ABES']: {
+    searchable: false,
     iriPatterns: [
       RegExp(
         '^http://hub\\.abes\\.fr(?:/(?!subject)[^/]*)*(?:/subject/(?<identifier>[^/]+))?(?:/[^/]*)*$',
@@ -50,6 +55,7 @@ export const VOCABS: Record<
     url: 'http://hub.abes.fr',
   },
   ['ACM']: {
+    searchable: true,
     iriPatterns: [
       RegExp('^https://dl\\.acm\\.org(?:/(?<identifier>[0-9.]+))?(?:/.*)*$'),
     ],
@@ -61,6 +67,7 @@ export const VOCABS: Record<
     pageUrl: () => 'https://dl.acm.org/ccs',
   },
   ['ELSST']: {
+    searchable: true,
     iriPatterns: [
       RegExp(
         '^https://elsst\\.cessda\\.eu/id/6/(?<identifier>[a-z0-9]+(-[a-z0-9]+)*)?$',
@@ -74,6 +81,7 @@ export const VOCABS: Record<
       'urn:ddi:int.cessda.elsst:' + captured + ':6',
   },
   ['EUROSCIVOC']: {
+    searchable: true,
     iriPatterns: [
       RegExp(
         '^http://data\\.europa\\.eu/8mn/euroscivoc/(?<identifier>[a-z0-9]+(-[a-z0-9]+)*)?$',
@@ -88,6 +96,7 @@ export const VOCABS: Record<
       encodeURIComponent(iri),
   },
   ['IDREF']: {
+    searchable: false,
     iriPatterns: [
       RegExp('^http://www\\.idref\\.fr(?:/(?<identifier>[A-Z0-9]+))?(?:/.*)*$'),
     ],
@@ -97,6 +106,7 @@ export const VOCABS: Record<
     url: 'http://www.idref.fr',
   },
   ['JEL']: {
+    searchable: true,
     iriPatterns: [
       RegExp(
         '^http://zbw\\.eu(?:/(?!jel#)[^/]*)*(?:/jel#(?<identifier>[^/]+))?(?:/[^/]*)*',
@@ -110,6 +120,7 @@ export const VOCABS: Record<
       'https://zbw.eu/beta/skosmos/jel/en/page/?uri=' + encodeURIComponent(iri),
   },
   ['PACTOLS']: {
+    searchable: true,
     iriPatterns: [
       RegExp(
         '^https://ark\\.frantiq\\.fr/ark:/(?<identifier>[0-9]+/[a-zA-Z0-9]+)?$',
@@ -121,6 +132,7 @@ export const VOCABS: Record<
     url: 'https://www.frantiq.fr/pactols/le-thesaurus/',
   },
   ['WIKIDATA']: {
+    searchable: false,
     iriPatterns: [
       RegExp(
         '^http://www\\.wikidata\\.org/entity(?:/(?<identifier>[A-Z0-9]+))?(?:/.*)*$',

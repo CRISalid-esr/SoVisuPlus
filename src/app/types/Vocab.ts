@@ -17,7 +17,12 @@ export class Vocab {
       typeof window === 'undefined'
         ? process.env.NEXT_PUBLIC_AVAILABLE_VOCABS
         : getRuntimeEnv().NEXT_PUBLIC_AVAILABLE_VOCABS
-    return env?.split(',').map((v) => v.toLowerCase()) || []
+    return (
+      env
+        ?.split(',')
+        .map((v) => v.toLowerCase())
+        .filter((v) => VOCABS[v.toUpperCase()]?.searchable) || []
+    )
   }
 
   public static has(name: string) {
