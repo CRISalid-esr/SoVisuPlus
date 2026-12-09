@@ -389,9 +389,11 @@ const KeywordSearchAutocomplete = ({
                 {' '}
                 ({option.num}){' '}
               </Typography>
-              <Tooltip title={option.concept.uid}>
+              <Tooltip
+                title={option.concept.getPageUrl() ?? option.concept.uid}
+              >
                 <Link
-                  href={option.concept.uid}
+                  href={option.concept.getPageUrl() ?? undefined}
                   target='_blank'
                   rel='noopener noreferrer'
                   sx={{ display: 'inherit' }}

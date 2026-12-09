@@ -176,7 +176,7 @@ const ConceptChip = ({
                             vocabIconComponent ? (
                               <>
                                 <Link
-                                  href={concept.uid}
+                                  href={concept.getPageUrl() ?? undefined}
                                   target='_blank'
                                   rel='noopener noreferrer'
                                   role={'link'}
@@ -193,14 +193,6 @@ const ConceptChip = ({
                                     size='small'
                                     color='secondary'
                                     clickable
-                                    onClick={() => {
-                                      if (concept.uri)
-                                        window.open(
-                                          concept.uri,
-                                          '_blank',
-                                          'noopener,noreferrer',
-                                        )
-                                    }}
                                     sx={{
                                       ml: 1,
                                       cursor: 'pointer',

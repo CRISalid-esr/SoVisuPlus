@@ -3,7 +3,7 @@ import {
   ConceptLabelWithRelations as DbConceptLabel,
   ConceptWithRelations as DbConcept,
 } from '@/prisma-schema/extended-client'
-import { VOCABS } from '@/lib/services/Vocabs'
+import { Vocab } from '@/types/Vocab'
 
 interface ConceptJson {
   uid: string
@@ -53,12 +53,7 @@ class Concept {
     if (!this.uri) {
       return null
     }
-    for (const vocab in VOCABS) {
-      if (this.uri.match(VOCABS[vocab].iriPatterns[0])) {
-        return vocab
-      }
-    }
-    return 'UNKNOWN'
+    return Vocab.iriToVocab(this.uri)
   }
 
   getIdentifier(): string {
@@ -66,12 +61,18 @@ class Concept {
 
     const vocab = this.getVocabulary()
     if (!vocab || vocab == 'UNKNOWN') return ''
-    const identifier = this.uri.match(VOCABS[vocab].iriPatterns[0])?.groups
-      ?.identifier
-    if (vocab == 'ELSST') {
-      return identifier ? 'urn:ddi:int.cessda.elsst:' + identifier + ':6' : ''
-    }
-    return identifier ?? ''
+    return Vocab.extractIdentifier(this.uri, vocab)
+  }
+
+  displayIdentifier(): string {
+    const vocab = this.getVocabulary()
+    if (!vocab) return ''
+    return Vocab.formatIdentifier(this.getIdentifier(), vocab)
+  }
+
+  getPageUrl(): string | null {
+    if (!this.uri) return null
+    return Vocab.iriToPageUrl(this.uri, this.getVocabulary() ?? 'UNKNOWN')
   }
 }
 
