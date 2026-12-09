@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Card,
-  CardActionArea,
   CardActions,
   Chip,
   CircularProgress,
@@ -153,7 +152,7 @@ const ConceptChip = ({
           {({ TransitionProps }) => (
             <Grow {...TransitionProps} timeout={200}>
               <Card sx={{ maxWidth: 350 }}>
-                <CardActionArea sx={{ px: 2, pt: 2 }}>
+                <Box sx={{ px: 2, pt: 2 }}>
                   {group.concepts.map((concept, index) => {
                     const vocab = concept.getVocabulary()
                     const isKnownVocab = vocab && vocab !== 'UNKNOWN'
@@ -183,18 +182,22 @@ const ConceptChip = ({
                                   sx={{
                                     display: 'flex',
                                     alignItems: 'center',
+                                    minWidth: 0,
                                     mr: 1,
                                     textDecoration: 'none',
+                                    '& > img': { flexShrink: 0 },
                                   }}
                                 >
                                   {vocabIconComponent}
                                   <Chip
                                     label={`${concept.getVocabulary()} ${concept.getIdentifier()}`}
+                                    title={`${concept.getVocabulary()} ${concept.getIdentifier()}`}
                                     size='small'
                                     color='secondary'
                                     clickable
                                     sx={{
                                       ml: 1,
+                                      minWidth: 0,
                                       cursor: 'pointer',
                                       textDecoration: 'none',
                                       '&:hover': {
@@ -342,7 +345,7 @@ const ConceptChip = ({
                       </Box>
                     )
                   })}
-                </CardActionArea>
+                </Box>
               </Card>
             </Grow>
           )}
