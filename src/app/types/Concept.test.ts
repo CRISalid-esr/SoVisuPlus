@@ -202,3 +202,22 @@ describe('Concept.getPageUrl', () => {
     expect(concept.getPageUrl()).toBeNull()
   })
 })
+
+describe('Concept constructor', () => {
+  it('keeps the first preferred label of each language', () => {
+    const concept = new Concept(
+      'uid',
+      [
+        new Literal('Pref A', 'en'),
+        new Literal('Pref B', 'en'),
+        new Literal('Pref C', 'fr'),
+      ],
+      [new Literal('Alt A', 'en'), new Literal('Alt B', 'en')],
+    )
+    expect(concept.prefLabels.map((label) => label.value)).toEqual([
+      'Pref A',
+      'Pref C',
+    ])
+    expect(concept.altLabels).toHaveLength(2)
+  })
+})

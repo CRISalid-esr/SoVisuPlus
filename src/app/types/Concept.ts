@@ -18,7 +18,20 @@ class Concept {
     public prefLabels: Array<Literal> = [],
     public altLabels: Array<Literal> = [],
     public uri: string | null = null,
-  ) {}
+  ) {
+    this.prefLabels = Concept.onePrefLabelPerLanguage(prefLabels)
+  }
+
+  /** SKOS allows a single preferred label per language: keeps the first one */
+  private static onePrefLabelPerLanguage(labels: Array<Literal>) {
+    const languages = new Set<string>()
+    return labels.filter((label) => {
+      const language = label.language?.toString() ?? ''
+      if (languages.has(language)) return false
+      languages.add(language)
+      return true
+    })
+  }
 
   static toJson(concept: Concept): ConceptJson {
     return {
