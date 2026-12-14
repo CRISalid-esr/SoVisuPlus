@@ -133,6 +133,23 @@ describe('OrganizationUnitDAO Integration Tests', () => {
       expect(dbUnit!.websiteUrl).toBe('https://new.example.org/')
     })
 
+    it('clears the website when the graph no longer has one', async () => {
+      await organizationUnitDAO.createOrUpdateOrganizationUnit(
+        makeUnit({
+          uid: 'local-RS012',
+          websiteUrl: 'https://old.example.org/',
+        }),
+      )
+      await organizationUnitDAO.createOrUpdateOrganizationUnit(
+        makeUnit({ uid: 'local-RS012', websiteUrl: null }),
+      )
+
+      const dbUnit = await prisma.organizationUnit.findUnique({
+        where: { uid: 'local-RS012' },
+      })
+      expect(dbUnit!.websiteUrl).toBeNull()
+    })
+
     it('authoritatively replaces labels, descriptions and identifiers on update', async () => {
       await organizationUnitDAO.createOrUpdateOrganizationUnit(
         makeUnit({
