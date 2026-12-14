@@ -1,5 +1,6 @@
 import { VOCABS } from '@/lib/services/Vocabs'
 import { getRuntimeEnv } from '@/utils/runtimeEnv'
+import { extractIdentifier, formatIdentifier } from '@/utils/vocabIri'
 
 export class Vocab {
   private readonly value: string
@@ -65,47 +66,9 @@ export class Vocab {
 
   public static iriToIdentifier(iri: string, vocab: string) {
     if (this.has(vocab)) {
-      return Vocab.formatIdentifier(Vocab.extractIdentifier(iri, vocab), vocab)
+      return formatIdentifier(extractIdentifier(iri, vocab), vocab)
     } else {
       return ''
     }
-  }
-
-  /** Returns the key of the first configured vocabulary matching the iri, or 'UNKNOWN' */
-  public static iriToVocab(iri: string): string {
-    for (const vocab in VOCABS) {
-      if (VOCABS[vocab].iriPatterns.some((pattern) => pattern.test(iri))) {
-        return vocab
-      }
-    }
-    return 'UNKNOWN'
-  }
-
-  /** Returns the actual identifier of the concept designated by the iri */
-  public static extractIdentifier(iri: string, vocab: string): string {
-    const config = VOCABS[vocab.toUpperCase()]
-    const iriPattern = config?.iriPatterns.find((pattern) => pattern.test(iri))
-    if (iriPattern) {
-      const captured = iri.match(iriPattern)?.groups?.identifier
-      if (!captured) return ''
-      return config.computeIdentifier
-        ? config.computeIdentifier(captured)
-        : captured
-    }
-    const identifier = iri.match(RegExp('[A-Z0-9]+$'))
-    return identifier ? identifier[0] : ''
-  }
-
-  /** Formats an identifier for display */
-  public static formatIdentifier(identifier: string, vocab: string): string {
-    const displayIdentifier = VOCABS[vocab.toUpperCase()]?.displayIdentifier
-    return displayIdentifier ? displayIdentifier(identifier) : identifier
-  }
-
-  /** Returns the url of the concept description page, falling back to the iri */
-  public static iriToPageUrl(iri: string, vocab: string): string {
-    const pageUrl = VOCABS[vocab.toUpperCase()]?.pageUrl
-    const identifier = Vocab.extractIdentifier(iri, vocab)
-    return pageUrl && identifier ? pageUrl(identifier, iri) : iri
   }
 }
