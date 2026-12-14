@@ -84,6 +84,7 @@ export class OrganizationUnitDAO extends AbstractDAO {
             localTypes:
               organizationUnit.localTypes as unknown as Prisma.InputJsonValue,
             halCollection: organizationUnit.halCollection,
+            websiteUrl: organizationUnit.websiteUrl,
             slug: uniqueSlug,
           }
           const dbOrganizationUnit =

@@ -71,6 +71,7 @@ describe('OrganizationUnitDAO', () => {
     false,
     false,
     'RS001-COLL',
+    'https://rs001.example.org/',
   )
 
   it('should upsert an organization unit', async () => {
@@ -101,6 +102,7 @@ describe('OrganizationUnitDAO', () => {
       normalizedAcronym: 'rs001',
       localTypes: [],
       halCollection: 'RS001-COLL',
+      websiteUrl: 'https://rs001.example.org/',
       slug: 'org:rs001',
     }
     expect(mockPrisma.organizationUnit.upsert).toHaveBeenCalledWith({

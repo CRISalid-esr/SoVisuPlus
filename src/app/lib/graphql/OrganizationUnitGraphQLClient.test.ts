@@ -2,7 +2,10 @@ import {
   GraphOrganizationUnitResponse,
   OrganizationUnitGraphQLClient,
 } from '@/lib/graphql/OrganizationUnitGraphQLClient'
-import { halCollectionCodeFromUrl } from '@/lib/graphql/organizationHydration'
+import {
+  halCollectionCodeFromUrl,
+  websiteUrlFromGraph,
+} from '@/lib/graphql/organizationHydration'
 import { OrganizationCategory, OrganizationGenericType } from '@prisma/client'
 
 const makeResponse = (
@@ -13,6 +16,7 @@ const makeResponse = (
   generic_type: 'unit',
   national_type: 'UMR',
   hal_collection: 'https://hal.science/ERC',
+  website_address: ['https://erc.example.org/', 'https://other.example.org/'],
   types: ['OrganizationUnit', 'Unit', 'ResearchUnit'],
   long_labels: [
     { value: 'Example Research Center', language: 'en' },
@@ -58,6 +62,7 @@ describe('OrganizationUnitGraphQLClient hydration', () => {
     ])
     expect(organizationUnit!.external).toBe(false)
     expect(organizationUnit!.halCollection).toBe('ERC')
+    expect(organizationUnit!.websiteUrl).toBe('https://erc.example.org/')
   })
 
   it('sets no HAL collection when the graph has none', () => {
@@ -66,6 +71,14 @@ describe('OrganizationUnitGraphQLClient hydration', () => {
     )
 
     expect(organizationUnit!.halCollection).toBeNull()
+  })
+
+  it('sets no website when the graph has none', () => {
+    const organizationUnit = client.hydrate(
+      makeResponse({ website_address: null }),
+    )
+
+    expect(organizationUnit!.websiteUrl).toBeNull()
   })
 
   it.each([
@@ -239,5 +252,27 @@ describe('halCollectionCodeFromUrl', () => {
     [undefined, null],
   ])('extracts the collection code from %j → %j', (value, expected) => {
     expect(halCollectionCodeFromUrl(value)).toBe(expected)
+  })
+})
+
+describe('websiteUrlFromGraph', () => {
+  it.each([
+    [
+      ['https://a.example.org/', 'https://b.example.org/'],
+      'https://a.example.org/',
+    ],
+    [['  https://a.example.org  '], 'https://a.example.org/'],
+    [['http://a.example.org/path'], 'http://a.example.org/path'],
+    [
+      ['javascript:alert(1)', 'https://b.example.org/'],
+      'https://b.example.org/',
+    ],
+    [['not a url', 'ftp://a.example.org/', ''], null],
+    [['https://user:secret@a.example.org/'], 'https://a.example.org/'],
+    [[], null],
+    [null, null],
+    [undefined, null],
+  ])('keeps the first usable address of %j → %j', (addresses, expected) => {
+    expect(websiteUrlFromGraph(addresses)).toBe(expected)
   })
 })
