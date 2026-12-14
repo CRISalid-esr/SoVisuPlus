@@ -17,6 +17,7 @@ const makeUnit = ({
   external = false,
   localTypes = [],
   halCollection = null,
+  websiteUrl = null,
 }: {
   uid: string
   acronym?: string | null
@@ -29,6 +30,7 @@ const makeUnit = ({
   external?: boolean
   localTypes?: Literal[]
   halCollection?: string | null
+  websiteUrl?: string | null
 }): OrganizationUnit =>
   new OrganizationUnit(
     uid,
@@ -45,6 +47,7 @@ const makeUnit = ({
     false,
     false,
     halCollection,
+    websiteUrl,
   )
 
 describe('OrganizationUnitDAO Integration Tests', () => {
@@ -73,6 +76,7 @@ describe('OrganizationUnitDAO Integration Tests', () => {
         ],
         localTypes: [Literal.fromObject({ value: 'Centre', language: 'fr' })],
         halCollection: 'RS-COLL',
+        websiteUrl: 'https://rs.example.org/',
       })
 
       await organizationUnitDAO.createOrUpdateOrganizationUnit(unit)
@@ -92,6 +96,7 @@ describe('OrganizationUnitDAO Integration Tests', () => {
       expect(dbUnit!.identifiers).toHaveLength(2)
       expect(dbUnit!.localTypes).toEqual([{ value: 'Centre', language: 'fr' }])
       expect(dbUnit!.halCollection).toBe('RS-COLL')
+      expect(dbUnit!.websiteUrl).toBe('https://rs.example.org/')
     })
 
     it('replaces the HAL collection with the value from the graph on update', async () => {
@@ -106,6 +111,26 @@ describe('OrganizationUnitDAO Integration Tests', () => {
         where: { uid: 'local-RS010' },
       })
       expect(dbUnit!.halCollection).toBe('NEW-COLL')
+    })
+
+    it('replaces the website with the value from the graph on update', async () => {
+      await organizationUnitDAO.createOrUpdateOrganizationUnit(
+        makeUnit({
+          uid: 'local-RS011',
+          websiteUrl: 'https://old.example.org/',
+        }),
+      )
+      await organizationUnitDAO.createOrUpdateOrganizationUnit(
+        makeUnit({
+          uid: 'local-RS011',
+          websiteUrl: 'https://new.example.org/',
+        }),
+      )
+
+      const dbUnit = await prisma.organizationUnit.findUnique({
+        where: { uid: 'local-RS011' },
+      })
+      expect(dbUnit!.websiteUrl).toBe('https://new.example.org/')
     })
 
     it('authoritatively replaces labels, descriptions and identifiers on update', async () => {

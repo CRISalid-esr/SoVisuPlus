@@ -5,6 +5,7 @@ query OrganizationUnitsQuery($where: OrganizationUnitWhere) {
     generic_type
     national_type
     hal_collection
+    website_address
     types
     long_labels {
       value
