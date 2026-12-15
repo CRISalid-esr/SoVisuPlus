@@ -1893,6 +1893,10 @@ msgstr "Un fichier joint n'est pas parvenu au serveur. Veuillez le retirer, le j
 msgid "hal_deposit_error_forbidden"
 msgstr "Vous n'êtes pas autorisé à effectuer un dépôt pour cette personne."
 
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:96
+msgid "hal_deposit_error_terms_not_accepted"
+msgstr "Vous devez accepter les conditions générales d'utilisation de HAL pour effectuer le dépôt."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:94
 msgid "hal_deposit_error_internal"
 msgstr "Le dépôt n'a pas pu être créé en raison d'une erreur inattendue du serveur. Veuillez réessayer et signaler le problème s'il persiste."

@@ -1893,6 +1893,10 @@ msgstr "An attached file did not reach the server. Please remove it, attach it a
 msgid "hal_deposit_error_forbidden"
 msgstr "You are not allowed to deposit on behalf of this person."
 
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:96
+msgid "hal_deposit_error_terms_not_accepted"
+msgstr "You must accept the HAL terms of use to make the deposit."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:94
 msgid "hal_deposit_error_internal"
 msgstr "The deposit could not be created because of an unexpected server error. Please retry, and report the problem if it persists."

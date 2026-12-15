@@ -469,6 +469,7 @@ export default function HalDeposit() {
         institution: conditional.institution ?? null,
         bookTitle: conditional.bookTitle ?? null,
         supervisor: conditional.supervisor ?? null,
+        termsAccepted,
         files: files.map((f, i) => ({
           field: `file${i}`,
           isMain: f.isMain,
