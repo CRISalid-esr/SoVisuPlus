@@ -16,6 +16,7 @@ export type HalDepositFailureReason =
   | 'not_authenticated'
   | 'missing_payload'
   | 'invalid_payload'
+  | 'terms_not_accepted'
   | 'person_not_found'
   | 'forbidden'
   | 'document_not_found'

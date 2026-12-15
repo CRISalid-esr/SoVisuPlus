@@ -42,6 +42,7 @@ const basePayload = {
   halDomains: ['shs.hisphilso'],
   language: 'en',
   files: [] as unknown[],
+  termsAccepted: true,
 }
 
 const buildRequest = (payload: unknown, file?: File) => {
@@ -83,6 +84,20 @@ describe('POST /api/hal/deposits', () => {
     expect(res.status).toBe(401)
     expect(await res.json()).toMatchObject({ reason: 'not_authenticated' })
   })
+
+  it.each([
+    ['omitted', undefined],
+    ['false', false],
+    ['not a boolean', 'true'],
+  ])(
+    'returns 400 when the HAL terms of use acceptance is %s',
+    async (_label, termsAccepted) => {
+      const res = await POST(buildRequest({ ...basePayload, termsAccepted }))
+      expect(res.status).toBe(400)
+      expect(await res.json()).toMatchObject({ reason: 'terms_not_accepted' })
+      expect(service.createHalDepositWithFiles).not.toHaveBeenCalled()
+    },
+  )
 
   it('returns 403 when the user has neither deposit_hal nor deposit_hal_unauthenticated', async () => {
     can.mockReturnValue(false)

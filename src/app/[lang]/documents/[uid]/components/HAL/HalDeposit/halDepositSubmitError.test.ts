@@ -28,6 +28,7 @@ const REASONS = [
   'document_not_found',
   'missing_payload',
   'invalid_payload',
+  'terms_not_accepted',
   'internal_error',
 ]
 

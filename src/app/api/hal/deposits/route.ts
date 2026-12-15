@@ -45,6 +45,8 @@ interface DepositPayload {
   institution?: string | null
   bookTitle?: string | null
   supervisor?: string | null
+  // The depositor's acceptance of HAL's terms of use; absent means not accepted.
+  termsAccepted?: boolean
 }
 
 const bad = (error: string, reason?: HalDepositFailureReason, status = 400) =>
@@ -91,6 +93,12 @@ export const POST = async (request: Request) => {
       payload.halDomains.length === 0
     ) {
       return bad('Invalid deposit payload', 'invalid_payload')
+    }
+
+    // HAL's terms of use must be explicitly accepted: any caller omitting the flag is refused
+    const { termsAccepted = false } = payload
+    if (termsAccepted !== true) {
+      return bad('HAL terms of use not accepted', 'terms_not_accepted')
     }
 
     // Authorization: deposit_hal — or deposit_hal_unauthenticated, which additionally waives the

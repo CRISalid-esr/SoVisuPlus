@@ -1856,6 +1856,11 @@ msgstr "Retour"
 msgid "hal_deposit_button_confirm"
 msgstr "Confirmer le dépôt"
 
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:709
+msgid "hal_deposit_terms_of_use_acceptance"
+msgstr "Je certifie avoir pris connaissance et accepter les <0>conditions générales d'utilisation de HAL</0>."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:993
 msgid "hal_deposit_button_review"
 msgstr "Vérifier"
@@ -1887,6 +1892,10 @@ msgstr "Un fichier joint n'est pas parvenu au serveur. Veuillez le retirer, le j
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:85
 msgid "hal_deposit_error_forbidden"
 msgstr "Vous n'êtes pas autorisé à effectuer un dépôt pour cette personne."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:96
+msgid "hal_deposit_error_terms_not_accepted"
+msgstr "Vous devez accepter les conditions générales d'utilisation de HAL pour effectuer le dépôt."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:94
 msgid "hal_deposit_error_internal"

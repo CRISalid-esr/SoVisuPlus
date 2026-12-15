@@ -100,6 +100,14 @@ const goToReview = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: 'Review' }))
 }
 
+/** Opens the review step and accepts HAL's terms of use, so the deposit can be confirmed. */
+const goToReviewAndAcceptTerms = async (
+  user: ReturnType<typeof userEvent.setup>,
+) => {
+  await goToReview(user)
+  await user.click(screen.getByRole('checkbox', { name: /HAL terms of use/i }))
+}
+
 beforeAll(() => {
   i18n.load('en', messages)
   i18n.activate('en')
@@ -138,6 +146,53 @@ beforeEach(() => {
   )
 })
 
+describe('HalDeposit terms of use', () => {
+  it('links the HAL terms of use in the acceptance label', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderDeposit()
+
+    await goToReview(user)
+
+    const link = screen.getByRole('link', { name: /HAL terms of use/i })
+    expect(link).toHaveAttribute('href', 'https://hal.science/cgu')
+    expect(link).toHaveAttribute('target', '_blank')
+  })
+
+  it('keeps the deposit unconfirmable until the terms are accepted', async () => {
+    const user = userEvent.setup({ delay: null })
+    createDeposit.mockResolvedValue({ success: true })
+    renderDeposit()
+
+    await goToReview(user)
+    const confirm = screen.getByRole('button', { name: /Confirm deposit/i })
+    const checkbox = screen.getByRole('checkbox', { name: /HAL terms of use/i })
+    expect(checkbox).not.toBeChecked()
+    expect(confirm).toBeDisabled()
+
+    await user.click(checkbox)
+    expect(confirm).toBeEnabled()
+
+    await user.click(confirm)
+    expect(createDeposit).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the terms again after going back to the form', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderDeposit()
+
+    await goToReviewAndAcceptTerms(user)
+    await user.click(screen.getByRole('button', { name: /Back/i }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+
+    expect(
+      screen.getByRole('checkbox', { name: /HAL terms of use/i }),
+    ).not.toBeChecked()
+    expect(
+      screen.getByRole('button', { name: /Confirm deposit/i }),
+    ).toBeDisabled()
+  })
+})
+
 describe('HalDeposit submit failure', () => {
   /**
    * Regression: the failure handler used to set the error *and* return to the form step, so the
@@ -153,7 +208,7 @@ describe('HalDeposit submit failure', () => {
     })
     renderDeposit()
 
-    await goToReview(user)
+    await goToReviewAndAcceptTerms(user)
     await user.click(screen.getByRole('button', { name: /Confirm deposit/i }))
 
     await waitFor(() =>
@@ -171,7 +226,7 @@ describe('HalDeposit submit failure', () => {
     })
     renderDeposit()
 
-    await goToReview(user)
+    await goToReviewAndAcceptTerms(user)
     await user.click(screen.getByRole('button', { name: /Confirm deposit/i }))
     await waitFor(() =>
       expect(screen.getByText(/unexpected server error/i)).toBeInTheDocument(),
@@ -197,7 +252,7 @@ describe('HalDeposit submit failure', () => {
     })
     renderDeposit()
 
-    await goToReview(user)
+    await goToReviewAndAcceptTerms(user)
     await user.click(screen.getByRole('button', { name: /Confirm deposit/i }))
 
     await waitFor(() =>
@@ -215,7 +270,7 @@ describe('HalDeposit submit failure', () => {
     createDeposit.mockResolvedValue({ success: false, error: 'Deposit failed' })
     renderDeposit()
 
-    await goToReview(user)
+    await goToReviewAndAcceptTerms(user)
     await user.click(screen.getByRole('button', { name: /Confirm deposit/i }))
 
     await waitFor(() =>
@@ -306,6 +361,9 @@ describe('HalDeposit on a structure perspective', () => {
     await user.click(screen.getByRole('combobox', { name: /On behalf of/i }))
     await user.click(screen.getByRole('option', { name: /A B/ }))
     await user.click(screen.getByRole('button', { name: 'Review' }))
+    await user.click(
+      screen.getByRole('checkbox', { name: /HAL terms of use/i }),
+    )
     await user.click(screen.getByRole('button', { name: /Confirm deposit/i }))
 
     await waitFor(() => expect(createDeposit).toHaveBeenCalled())

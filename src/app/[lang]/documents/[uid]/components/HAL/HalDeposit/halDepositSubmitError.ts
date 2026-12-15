@@ -92,6 +92,8 @@ export const describeHalDepositFailure = (
     case 'missing_payload':
     case 'invalid_payload':
       return t`hal_deposit_error_invalid_payload`
+    case 'terms_not_accepted':
+      return t`hal_deposit_error_terms_not_accepted`
     case 'internal_error':
       return t`hal_deposit_error_internal`
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Trans } from '@lingui/react/macro'
+import { Trans as TransRuntime } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import * as Lingui from '@lingui/core'
@@ -15,11 +16,14 @@ import {
   Box,
   Button,
   CardContent,
+  Checkbox,
   Chip,
   CircularProgress,
   Divider,
   FormControl,
+  FormControlLabel,
   InputLabel,
+  Link,
   MenuItem,
   Paper,
   Select,
@@ -74,6 +78,8 @@ import { publicationListRolesFilter } from '@/utils/publicationListRolesFilter'
 
 type Step = 'form' | 'review'
 
+const HAL_TERMS_OF_USE_URL = 'https://hal.science/cgu'
+
 const DOMAIN_OPTIONS = Object.values(halDomainsByCode)
 
 // Shared style for the form's section subtitles (Bibliographic information, Authors, Deposit
@@ -110,6 +116,8 @@ export default function HalDeposit() {
   const [onBehalfOfUid, setOnBehalfOfUid] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The depositor must accept HAL's terms of use before confirming the deposit
+  const [termsAccepted, setTermsAccepted] = useState(false)
 
   const [documentType, setDocumentType] = useState<string>(
     enabledHalDocumentTypes()[0],
@@ -437,7 +445,7 @@ export default function HalDeposit() {
     !journalMissing
 
   const handleSubmit = async () => {
-    if (!valid || !uid || !onBehalfOf) return
+    if (!valid || !termsAccepted || !uid || !onBehalfOf) return
     setSubmitting(true)
     setError(null)
 
@@ -461,6 +469,7 @@ export default function HalDeposit() {
         institution: conditional.institution ?? null,
         bookTitle: conditional.bookTitle ?? null,
         supervisor: conditional.supervisor ?? null,
+        termsAccepted,
         files: files.map((f, i) => ({
           field: `file${i}`,
           isMain: f.isMain,
@@ -686,10 +695,36 @@ export default function HalDeposit() {
           )}
         </Section>
 
+        <FormControlLabel
+          sx={{ mt: 2 }}
+          control={
+            <Checkbox
+              checked={termsAccepted}
+              onChange={(e) => setTermsAccepted(e.target.checked)}
+              disabled={submitting}
+            />
+          }
+          label={
+            <TransRuntime
+              id='hal_deposit_terms_of_use_acceptance'
+              components={{
+                0: (
+                  <Link
+                    href={HAL_TERMS_OF_USE_URL}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                  />
+                ),
+              }}
+            />
+          }
+        />
+
         <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
           <Button
             onClick={() => {
               setError(null)
+              setTermsAccepted(false)
               setStep('form')
             }}
             disabled={submitting}
@@ -699,7 +734,7 @@ export default function HalDeposit() {
           <Button
             variant='contained'
             onClick={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || !termsAccepted}
           >
             {submitting ? (
               <Trans>hal_deposit_button_submitting</Trans>

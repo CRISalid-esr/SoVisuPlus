@@ -1856,6 +1856,11 @@ msgstr "Back"
 msgid "hal_deposit_button_confirm"
 msgstr "Confirm deposit"
 
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:709
+msgid "hal_deposit_terms_of_use_acceptance"
+msgstr "I certify that I have read and accept the <0>HAL terms of use</0>."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:993
 msgid "hal_deposit_button_review"
 msgstr "Review"
@@ -1887,6 +1892,10 @@ msgstr "An attached file did not reach the server. Please remove it, attach it a
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:85
 msgid "hal_deposit_error_forbidden"
 msgstr "You are not allowed to deposit on behalf of this person."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:96
+msgid "hal_deposit_error_terms_not_accepted"
+msgstr "You must accept the HAL terms of use to make the deposit."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:94
 msgid "hal_deposit_error_internal"
