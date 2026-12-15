@@ -1856,6 +1856,11 @@ msgstr "Back"
 msgid "hal_deposit_button_confirm"
 msgstr "Confirm deposit"
 
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:709
+msgid "hal_deposit_terms_of_use_acceptance"
+msgstr "I certify that I have read and accept the <0>HAL terms of use</0>."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:993
 msgid "hal_deposit_button_review"
 msgstr "Review"
