@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "src/scripts",
+    "tests",
+    "__mocks__",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "jest.*.ts"
+  ]
+}
