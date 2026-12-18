@@ -2,6 +2,7 @@ import { Document } from './Document'
 import {
   DocumentState,
   DocumentType,
+  HalDepositStatus,
   HalSubmitType,
   LabelType,
   OAStatus,
@@ -267,5 +268,12 @@ describe('Document type', () => {
     )
 
     expect(Document.fromDbDocument(dbDocument)).toEqual(mockDocument)
+    // The query fetches the latest HAL deposit only
+    expect(
+      Document.fromDbDocument({
+        ...dbDocument,
+        deposits: [{ status: HalDepositStatus.verify }],
+      }).halDepositStatus,
+    ).toBe(HalDepositStatus.verify)
   })
 })

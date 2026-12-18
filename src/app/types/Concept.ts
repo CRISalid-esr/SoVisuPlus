@@ -3,7 +3,12 @@ import {
   ConceptLabelWithRelations as DbConceptLabel,
   ConceptWithRelations as DbConcept,
 } from '@/prisma-schema/extended-client'
-import { VOCABS } from '@/lib/services/Vocabs'
+import {
+  extractIdentifier,
+  formatIdentifier,
+  iriToPageUrl,
+  iriToVocab,
+} from '@/utils/vocabIri'
 
 interface ConceptJson {
   uid: string
@@ -18,7 +23,20 @@ class Concept {
     public prefLabels: Array<Literal> = [],
     public altLabels: Array<Literal> = [],
     public uri: string | null = null,
-  ) {}
+  ) {
+    this.prefLabels = Concept.onePrefLabelPerLanguage(prefLabels)
+  }
+
+  /** SKOS allows a single preferred label per language: keeps the first one */
+  private static onePrefLabelPerLanguage(labels: Array<Literal>) {
+    const languages = new Set<string>()
+    return labels.filter((label) => {
+      const language = label.language?.toString() ?? ''
+      if (languages.has(language)) return false
+      languages.add(language)
+      return true
+    })
+  }
 
   static toJson(concept: Concept): ConceptJson {
     return {
@@ -53,12 +71,7 @@ class Concept {
     if (!this.uri) {
       return null
     }
-    for (const vocab in VOCABS) {
-      if (this.uri.match(VOCABS[vocab].iriPatterns[0])) {
-        return vocab
-      }
-    }
-    return 'UNKNOWN'
+    return iriToVocab(this.uri)
   }
 
   getIdentifier(): string {
@@ -66,12 +79,18 @@ class Concept {
 
     const vocab = this.getVocabulary()
     if (!vocab || vocab == 'UNKNOWN') return ''
-    const identifier = this.uri.match(VOCABS[vocab].iriPatterns[0])?.groups
-      ?.identifier
-    if (vocab == 'ELSST') {
-      return identifier ? 'urn:ddi:int.cessda.elsst:' + identifier + ':6' : ''
-    }
-    return identifier ?? ''
+    return extractIdentifier(this.uri, vocab)
+  }
+
+  displayIdentifier(): string {
+    const vocab = this.getVocabulary()
+    if (!vocab) return ''
+    return formatIdentifier(this.getIdentifier(), vocab)
+  }
+
+  getPageUrl(): string | null {
+    if (!this.uri) return null
+    return iriToPageUrl(this.uri, this.getVocabulary() ?? 'UNKNOWN')
   }
 }
 

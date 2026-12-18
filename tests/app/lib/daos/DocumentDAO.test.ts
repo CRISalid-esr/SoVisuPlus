@@ -15,6 +15,7 @@ import { SourceJournal } from '@/types/SourceJournal'
 import {
   AuthorityOrganizationIdentifierType,
   AuthorityOrganizationType,
+  HalDepositStatus,
   OAStatus,
   OrganizationCategory,
   OrganizationGenericType,
@@ -583,9 +584,13 @@ describe('DocumentDAO Integration Tests', () => {
 
     // Modify titles of the document
     const dao = new DocumentDAO()
-    await dao.modifyTitles('doc-with-titles', [
+    const replaced = await dao.modifyTitles('doc-with-titles', [
       new Literal('El nuevo titulo', 'es'),
       new Literal('Le nouveau titre', 'fr'),
+    ])
+    expect(replaced.map((title) => title.value).sort()).toEqual([
+      'Sample Document Title',
+      'Sample Second Title',
     ])
 
     // Verify that old titles have been deleted and new ones have been added
@@ -606,6 +611,53 @@ describe('DocumentDAO Integration Tests', () => {
     expect(titles?.titles.map((title) => title.value)).toContain(
       'Le nouveau titre',
     )
+  })
+
+  test('modifyTitles keeps the old titles when the new ones cannot be written', async () => {
+    await prisma.document.create({
+      data: {
+        uid: 'doc-titles-rollback',
+        documentType: 'JournalArticle',
+        titles: { create: [{ language: 'fr', value: 'Titre conservé' }] },
+      },
+    })
+
+    // Two titles in the same language violate the (documentId, language) unique key
+    await expect(
+      new DocumentDAO().modifyTitles('doc-titles-rollback', [
+        new Literal('Premier', 'fr'),
+        new Literal('Second', 'fr'),
+      ]),
+    ).rejects.toThrow()
+
+    const stored = await prisma.documentTitle.findMany({
+      where: { document: { uid: 'doc-titles-rollback' } },
+    })
+    expect(stored.map((title) => title.value)).toEqual(['Titre conservé'])
+  })
+
+  test('modifyAbstracts keeps the old abstracts when the new ones cannot be written', async () => {
+    await prisma.document.create({
+      data: {
+        uid: 'doc-abstracts-rollback',
+        documentType: 'JournalArticle',
+        abstracts: { create: [{ language: 'fr', value: 'Résumé conservé' }] },
+      },
+    })
+
+    await expect(
+      new DocumentDAO().modifyAbstracts('doc-abstracts-rollback', [
+        new Literal('Premier', 'fr'),
+        new Literal('Second', 'fr'),
+      ]),
+    ).rejects.toThrow()
+
+    const stored = await prisma.documentAbstract.findMany({
+      where: { document: { uid: 'doc-abstracts-rollback' } },
+    })
+    expect(stored.map((abstract) => abstract.value)).toEqual([
+      'Résumé conservé',
+    ])
   })
 
   test('should modify abstracts from a document', async () => {
@@ -639,9 +691,12 @@ describe('DocumentDAO Integration Tests', () => {
 
     // Modify titles of the document
     const dao = new DocumentDAO()
-    await dao.modifyAbstracts('doc-with-abstracts', [
+    const replaced = await dao.modifyAbstracts('doc-with-abstracts', [
       new Literal('El nuevo abstract', 'es'),
       new Literal('Le nouveau abstract', 'fr'),
+    ])
+    expect(replaced.map((abstract) => abstract.value)).toEqual([
+      'Sample Abstract',
     ])
 
     // Verify that old titles have been deleted and new ones have been added
@@ -728,7 +783,7 @@ describe('DocumentDAO Integration Tests', () => {
 
   describe('fetchDocuments fuzzy text search', () => {
     const savedEnv = {
-      publicationList: process.env.PUBLICATION_LIST_ROLES_FILTER,
+      publicationList: process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER,
       perspective: process.env.PERSPECTIVE_ROLES_FILTER,
     }
     const jean = new Person(
@@ -755,19 +810,25 @@ describe('DocumentDAO Integration Tests', () => {
       uid: string,
       title: string,
       contributor: Person,
-      options: { abstract?: string; journal?: Journal; date?: string } = {},
+      options: {
+        abstract?: string
+        journal?: Journal
+        date?: string
+        period?: [Date, Date]
+        subjects?: Concept[]
+      } = {},
     ) =>
       new Document(
         uid,
         Document.documentTypeFromString('JournalArticle'),
         null,
         options.date ?? null,
-        null,
-        null,
+        options.period?.[0] ?? null,
+        options.period?.[1] ?? null,
         null,
         [new Literal(title, 'fr')],
         options.abstract ? [new Literal(options.abstract, 'en')] : [],
-        [],
+        options.subjects ?? [],
         [new Contribution(contributor, author)],
         [],
         undefined,
@@ -776,8 +837,9 @@ describe('DocumentDAO Integration Tests', () => {
 
     const search = async (
       searchTerm: string,
-      columnFilters: { id: string; value: string }[] = [],
+      columnFilters: { id: string; value: string | string[] }[] = [],
       contributorUids = ['p-dupont', 'p-curie'],
+      showsActionRequiredDeposits = false,
     ) => {
       const params = {
         searchTerm,
@@ -786,6 +848,7 @@ describe('DocumentDAO Integration Tests', () => {
         contributorUids,
         halCollectionCodes: [],
         areHalCollectionCodesOmitted: false,
+        showsActionRequiredDeposits,
       }
       const { documents, totalItems } = await documentDAO.fetchDocuments({
         ...params,
@@ -798,12 +861,13 @@ describe('DocumentDAO Integration Tests', () => {
     }
 
     beforeAll(() => {
-      process.env.PUBLICATION_LIST_ROLES_FILTER = ''
+      process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER = ''
       process.env.PERSPECTIVE_ROLES_FILTER = ''
     })
 
     afterAll(() => {
-      process.env.PUBLICATION_LIST_ROLES_FILTER = savedEnv.publicationList
+      process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER =
+        savedEnv.publicationList
       process.env.PERSPECTIVE_ROLES_FILTER = savedEnv.perspective
     })
 
@@ -875,6 +939,62 @@ describe('DocumentDAO Integration Tests', () => {
       ).toEqual(['doc-learning'])
     })
 
+    test('filters on any of the given concepts', async () => {
+      const concept = (uid: string) =>
+        new Concept(
+          uid,
+          [new Literal('Urbanisme', 'fr')],
+          [],
+          `http://example.com/${uid}`,
+        )
+      try {
+        await documentDAO.createOrUpdateDocument(
+          makeDocument('doc-urban-a', 'Villes moyennes', jean, {
+            date: '2020',
+            period: [
+              new Date('2020-01-01T00:00:00.000Z'),
+              new Date('2020-12-31T23:59:59.999Z'),
+            ],
+            subjects: [concept('c-urban-a')],
+          }),
+        )
+        await documentDAO.createOrUpdateDocument(
+          makeDocument('doc-urban-b', 'Villes nouvelles', marie, {
+            date: '2023',
+            period: [
+              new Date('2023-01-01T00:00:00.000Z'),
+              new Date('2023-12-31T23:59:59.999Z'),
+            ],
+            subjects: [concept('c-urban-b')],
+          }),
+        )
+        expect(
+          await search('', [
+            { id: 'concepts', value: ['c-urban-a', 'c-urban-b'] },
+          ]),
+        ).toEqual(['doc-urban-a', 'doc-urban-b'])
+        expect(
+          await search('', [{ id: 'concepts', value: ['c-urban-b'] }]),
+        ).toEqual(['doc-urban-b'])
+        expect(
+          await search('', [
+            { id: 'concepts', value: ['c-urban-a', 'c-urban-b'] },
+            {
+              id: 'date',
+              value: ['2019-01-01T00:00:00.000Z', '2021-12-31T23:59:59.999Z'],
+            },
+          ]),
+        ).toEqual(['doc-urban-a'])
+        expect(await search('', [{ id: 'concepts', value: [] }])).toHaveLength(
+          5,
+        )
+      } finally {
+        await prisma.concept.deleteMany({
+          where: { uid: { in: ['c-urban-a', 'c-urban-b'] } },
+        })
+      }
+    })
+
     test('stays within the contributor perimeter', async () => {
       expect(await search('dupond', [], ['p-curie'])).toEqual([])
     })
@@ -899,6 +1019,127 @@ describe('DocumentDAO Integration Tests', () => {
           'Une étude comparative des politiques publiques locales en Normandie',
         ),
       ).toEqual(['doc-long-b'])
+    })
+
+    describe('halStatus filter on HAL deposits', () => {
+      // Only the latest deposit (by createdAt) counts, whatever its status:
+      // doc-learning: update then verify, doc-climate: verify then update,
+      // doc-history: verify then pending, doc-accepted: error then accept,
+      // doc-failed: verify then error, doc-in-hal: verify with a HAL record.
+      // Action-required deposits (update, error) are hidden from non-depositors.
+      beforeEach(async () => {
+        await documentDAO.createOrUpdateDocument(
+          makeDocument('doc-accepted', 'Dépôt accepté', jean),
+        )
+        await documentDAO.createOrUpdateDocument(
+          makeDocument('doc-failed', 'Dépôt échoué', jean),
+        )
+        await documentDAO.createOrUpdateDocument(
+          makeDocument('doc-in-hal', 'Déjà dans HAL', jean),
+        )
+        const inHal = await prisma.document.findUniqueOrThrow({
+          where: { uid: 'doc-in-hal' },
+        })
+        await prisma.documentRecord.create({
+          data: {
+            uid: 'hal-record-in-hal',
+            sourceIdentifier: 'hal-123',
+            platform: 'hal',
+            titles: [],
+            halCollectionCodes: [],
+            documentId: inHal.id,
+          },
+        })
+
+        const deposit = async (
+          documentUid: string,
+          status: HalDepositStatus,
+          createdAt: string,
+        ) => {
+          const document = await prisma.document.findUniqueOrThrow({
+            where: { uid: documentUid },
+          })
+          const person = await prisma.person.findUniqueOrThrow({
+            where: { uid: 'p-dupont' },
+          })
+          await prisma.halDeposit.create({
+            data: {
+              documentId: document.id,
+              personId: person.id,
+              status,
+              halDocumentType: 'ART',
+              language: 'fr',
+              createdAt: new Date(createdAt),
+            },
+          })
+        }
+        await deposit('doc-learning', HalDepositStatus.update, '2026-01-01')
+        await deposit('doc-learning', HalDepositStatus.verify, '2026-02-01')
+        await deposit('doc-climate', HalDepositStatus.verify, '2026-01-01')
+        await deposit('doc-climate', HalDepositStatus.update, '2026-02-01')
+        await deposit('doc-history', HalDepositStatus.verify, '2026-01-01')
+        await deposit('doc-history', HalDepositStatus.pending, '2026-02-01')
+        await deposit('doc-accepted', HalDepositStatus.error, '2026-01-01')
+        await deposit('doc-accepted', HalDepositStatus.accept, '2026-02-01')
+        await deposit('doc-failed', HalDepositStatus.verify, '2026-01-01')
+        await deposit('doc-failed', HalDepositStatus.error, '2026-02-01')
+        await deposit('doc-in-hal', HalDepositStatus.verify, '2026-01-01')
+      })
+
+      afterEach(async () => {
+        await prisma.halDeposit.deleteMany()
+      })
+
+      test.each([
+        ['in_moderation', true, ['doc-accepted', 'doc-learning']],
+        ['action_required', true, ['doc-climate', 'doc-failed']],
+        ['outside_hal', true, ['doc-history']],
+        ['in_moderation', false, ['doc-accepted', 'doc-learning']],
+        ['action_required', false, []],
+        ['outside_hal', false, ['doc-climate', 'doc-failed', 'doc-history']],
+      ])(
+        'keeps %s documents only (depositor: %s)',
+        async (halStatus, showsActionRequiredDeposits, expected) => {
+          expect(
+            await search(
+              '',
+              [{ id: 'halStatus', value: [halStatus] }],
+              undefined,
+              showsActionRequiredDeposits,
+            ),
+          ).toEqual(expected)
+        },
+      )
+
+      test('exposes the latest deposit status on fetched documents', async () => {
+        const { documents } = await documentDAO.fetchDocuments({
+          searchTerm: '',
+          searchLang: 'en',
+          columnFilters: [],
+          contributorUids: ['p-dupont', 'p-curie'],
+          halCollectionCodes: [],
+          areHalCollectionCodesOmitted: false,
+          page: 1,
+          pageSize: 10,
+          sorting: [],
+          showsActionRequiredDeposits: true,
+        })
+        expect(
+          Object.fromEntries(
+            documents.map((document) => [
+              document.uid,
+              document.halDepositStatus,
+            ]),
+          ),
+        ).toEqual({
+          'doc-learning': HalDepositStatus.verify,
+          'doc-climate': HalDepositStatus.update,
+          'doc-history': HalDepositStatus.pending,
+          'doc-accepted': HalDepositStatus.accept,
+          'doc-failed': HalDepositStatus.error,
+          'doc-in-hal': HalDepositStatus.verify,
+        })
+      })
     })
   })
 })

@@ -248,7 +248,7 @@ describe('KeywordSearchAutocomplete Component', () => {
         expect(link).toBeInTheDocument()
         expect(link).toHaveAttribute(
           'href',
-          'http://vocab.getty.edu/aat/300046021',
+          'https://www.getty.edu/research/vocabularies/aat/300046021',
         )
       },
       { timeout: 5000 },

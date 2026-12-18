@@ -35,6 +35,11 @@ model Person {
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
   external       Boolean            @default(false)
+  validated      Boolean            @default(false)
+  /// Date of the profile validation
+  validatedAt    DateTime?
+  /// Uid of the person who validated the profile (no relation: kept if that person is removed)
+  validatedBy    String?
   user           User?
   contributions  Contribution[]
   memberships    Membership[]
@@ -168,6 +173,8 @@ model HalDeposit {
 
   @@index([status])
   @@index([refreshRequestedAt])
+  // Serves the "latest deposit per document" query (DISTINCT ON … ORDER BY createdAt DESC, id DESC)
+  @@index([documentId, createdAt(sort: Desc), id(sort: Desc)])
 }
 
 model HalDepositFile {
@@ -630,6 +637,7 @@ model OrganizationUnit {
   localTypes        Json? // [{ value, language }] — display only
   /// HAL collection code (e.g. "ERC"), extracted from the collection URL sent by the graph
   halCollection     String?
+  websiteUrl        String?
 
   /// Explicit visibility toggle, set from the UI by a structure_manager.
   /// Never written by the ETL upsert, so it survives graph events.

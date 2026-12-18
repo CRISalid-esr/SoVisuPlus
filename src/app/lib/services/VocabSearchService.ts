@@ -17,6 +17,9 @@ export class VocabSearchService {
     display_langs: string,
   ) {
     const convertedVocabs = Vocab.getVocabsFromNames(vocabs)
+    if (convertedVocabs.length === 0) {
+      return { total: 0, items: [] }
+    }
     return this.client.suggest(
       q,
       convertedVocabs,

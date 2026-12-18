@@ -10,6 +10,8 @@ import { employeeTypeLabel } from '@/lib/employeeTypes'
 import { createFuzzyScorer } from '@/utils/fuzzySearch/fuzzySearch'
 import { OrganizationDirectoryEntry } from '@/types/OrganizationDirectory'
 import { computeEffectiveHidden } from '@/lib/services/organizationVisibility'
+import { runInTransaction } from '@/lib/daos/transaction'
+import { directoryKpiCutoff } from '@/utils/directoryKpiCutoff'
 import { Literal } from '@/types/Literal'
 import { AuthzContext } from '@/types/authz'
 import { PermissionAction } from '@/types/Permission'
@@ -34,8 +36,6 @@ const OPEN_ACCESS_STATUSES: OAStatus[] = [
   OAStatus.BRONZE,
   OAStatus.HYBRID,
 ]
-
-const DIRECTORY_KPI_MONTHS = 24
 
 const SUBDIVISION_CATEGORIES: OrganizationCategory[] = [
   OrganizationCategory.institution_subdivision,
@@ -64,12 +64,38 @@ export const STRUCTURE_MEMBER_SORT_KEYS = [
 
 export type StructureMemberSortKey = (typeof STRUCTURE_MEMBER_SORT_KEYS)[number]
 
+export interface StructureMemberSort {
+  key: StructureMemberSortKey
+  desc: boolean
+}
+
+/** Members table default order: position, then name. */
+export const DEFAULT_STRUCTURE_MEMBER_SORT: StructureMemberSort[] = [
+  { key: 'position', desc: false },
+  { key: 'name', desc: false },
+]
+
+export const STRUCTURE_MEMBER_VALIDATION_FILTERS = [
+  'all',
+  'not_validated',
+] as const
+
+export type StructureMemberValidationFilter =
+  (typeof STRUCTURE_MEMBER_VALIDATION_FILTERS)[number]
+
 export interface StructureMembersQuery {
   uid: string
   present: boolean
   search: string
-  sortBy: StructureMemberSortKey
-  sortDesc: boolean
+  /** Sort criteria by priority; name always breaks the remaining ties. */
+  sort: StructureMemberSort[]
+  /**
+   * Profile validation filter. 'not_validated' only keeps the members whose
+   * status the viewer may see.
+   */
+  validation: StructureMemberValidationFilter
+  /** The viewer, to resolve which accounts they may edit. */
+  authz: AuthzContext
   /** 1-based */
   page: number
   pageSize: number
@@ -87,12 +113,17 @@ export class OrganizationUnitService {
    * back. Called after a visibility toggle and after every ETL structure
    * upsert or deletion, since both change the parent relationships the
    * cascade is derived from.
+   *
+   * @param organizationUnitDAO - DAO to read and write through; pass one bound
+   *   to an open transaction to join it
    */
-  async recomputeEffectiveHidden(): Promise<void> {
+  async recomputeEffectiveHidden(
+    organizationUnitDAO: OrganizationUnitDAO = this.organizationUnitDAO,
+  ): Promise<void> {
     const { units, relations } =
-      await this.organizationUnitDAO.fetchVisibilityGraph()
+      await organizationUnitDAO.fetchVisibilityGraph()
     const hidden = computeEffectiveHidden(units, relations)
-    await this.organizationUnitDAO.applyEffectiveHidden([...hidden])
+    await organizationUnitDAO.applyEffectiveHidden([...hidden])
   }
 
   /** Both visibility flags of a single structure, or null when unknown. */
@@ -114,11 +145,18 @@ export class OrganizationUnitService {
     hidden: boolean
     hiddenEffective: boolean
   } | null> {
-    const exists = await this.organizationUnitDAO.setHidden(uid, hidden)
+    // The flag and the cascade it drives are written together
+    const exists = await runInTransaction(async (tx) => {
+      const organizationUnitDAO = new OrganizationUnitDAO(tx)
+      const exists = await organizationUnitDAO.setHidden(uid, hidden)
+      if (exists) {
+        await this.recomputeEffectiveHidden(organizationUnitDAO)
+      }
+      return exists
+    })
     if (!exists) {
       return null
     }
-    await this.recomputeEffectiveHidden()
     return this.organizationUnitDAO.fetchVisibilityState(uid)
   }
 
@@ -138,8 +176,7 @@ export class OrganizationUnitService {
   async getDirectory({
     includeHidden = false,
   }: { includeHidden?: boolean } = {}): Promise<OrganizationDirectoryEntry[]> {
-    const cutoff = new Date()
-    cutoff.setMonth(cutoff.getMonth() - DIRECTORY_KPI_MONTHS)
+    const cutoff = directoryKpiCutoff()
 
     const documentDAO = new DocumentDAO()
     const [units, membershipPairs, documentStats] = await Promise.all([
@@ -267,9 +304,11 @@ export class OrganizationUnitService {
    * rows (children's members are seen by selecting the child — no perimeter
    * aggregation, so the total may differ from the directory membersCount).
    *
-   * Filtering (presence, fuzzy name search), per-person KPIs over the directory
-   * window, sorting and pagination all happen here, in memory: member sets
-   * are at most a few thousand rows. Returns null for an unknown structure.
+   * Filtering (presence, fuzzy name search, profile validation), per-person
+   * KPIs over the directory window, multi-criteria sorting and pagination all
+   * happen here, in memory: member sets are at most a few thousand rows.
+   * Returned members are marked with the viewer's account rights (see
+   * markEditableAccounts). Returns null for an unknown structure.
    */
   async getStructureMembers(
     query: StructureMembersQuery,
@@ -309,6 +348,16 @@ export class OrganizationUnitService {
       members = members.filter((member) => searchScores.get(member)! > 0)
     }
 
+    // The validation filter needs the viewer's rights on every member, not
+    // only on the displayed page.
+    const filterByValidation = query.validation !== 'all'
+    if (filterByValidation) {
+      await this.markEditableAccounts(members, query.authz)
+      members = members.filter(
+        (member) => member.canSeeProfileValidation && !member.profileValidated,
+      )
+    }
+
     // Position: the corps code of the member's employment — the row itself
     // for institutions, the person's first employment otherwise (memberships
     // carry no position). A person rarely has several employments; when they
@@ -325,10 +374,8 @@ export class OrganizationUnitService {
     }
 
     if (members.length > 0) {
-      const cutoff = new Date()
-      cutoff.setMonth(cutoff.getMonth() - DIRECTORY_KPI_MONTHS)
       const documentStats = await new DocumentDAO().fetchDocumentStatsSince(
-        cutoff,
+        directoryKpiCutoff(),
       )
       const statsByPersonId = new Map<
         number,
@@ -362,64 +409,81 @@ export class OrganizationUnitService {
       }
     }
 
-    const direction = query.sortDesc ? -1 : 1
-    const compareNullableDates = (a: string | null, b: string | null) => {
+    const compareByName = (a: StructureMember, b: StructureMember) =>
+      `${a.lastName} ${a.firstName} ${a.displayName}`.localeCompare(
+        `${b.lastName} ${b.firstName} ${b.displayName}`,
+        undefined,
+        { sensitivity: 'base' },
+      )
+    // Missing values always sink to the bottom, whatever the direction
+    const compareNullable = (
+      a: string | null,
+      b: string | null,
+      direction: number,
+      compare: (a: string, b: string) => number,
+    ) => {
       if (a === b) return 0
-      // missing dates always sink to the bottom, whatever the direction
       if (a === null) return 1
       if (b === null) return -1
-      return direction * a.localeCompare(b)
+      return direction * compare(a, b)
     }
-    // With a search and the default name order, best matches come first
-    // (name order breaks ties)
+    const compareBy = (
+      { key, desc }: StructureMemberSort,
+      a: StructureMember,
+      b: StructureMember,
+    ): number => {
+      const direction = desc ? -1 : 1
+      switch (key) {
+        case 'position':
+          return compareNullable(a.position, b.position, direction, (x, y) =>
+            x.localeCompare(y, undefined, { sensitivity: 'base' }),
+          )
+        case 'startDate':
+        case 'endDate':
+          return compareNullable(a[key], b[key], direction, (x, y) =>
+            x.localeCompare(y),
+          )
+        case 'publicationsCount':
+        case 'oaRate':
+        case 'halRate':
+          return direction * (a[key] - b[key])
+        default:
+          return direction * compareByName(a, b)
+      }
+    }
+    const sort =
+      query.sort.length > 0 ? query.sort : DEFAULT_STRUCTURE_MEMBER_SORT
+    // With a search and the default order, best matches come first (the
+    // sort criteria break ties)
     const rankBySearch =
-      isSearching && query.sortBy === 'name' && !query.sortDesc
+      isSearching &&
+      JSON.stringify(sort) === JSON.stringify(DEFAULT_STRUCTURE_MEMBER_SORT)
     members.sort((a, b) => {
       if (rankBySearch) {
         const byScore = searchScores.get(b)! - searchScores.get(a)!
         if (byScore !== 0) return byScore
       }
-      switch (query.sortBy) {
-        case 'position':
-          if (a.position === b.position) return 0
-          // members without a position sink to the bottom either way
-          if (a.position === null) return 1
-          if (b.position === null) return -1
-          return (
-            direction *
-            a.position.localeCompare(b.position, undefined, {
-              sensitivity: 'base',
-            })
-          )
-        case 'startDate':
-          return compareNullableDates(a.startDate, b.startDate)
-        case 'endDate':
-          return compareNullableDates(a.endDate, b.endDate)
-        case 'publicationsCount':
-        case 'oaRate':
-        case 'halRate':
-          return direction * (a[query.sortBy] - b[query.sortBy])
-        default:
-          return (
-            direction *
-            `${a.lastName} ${a.firstName} ${a.displayName}`.localeCompare(
-              `${b.lastName} ${b.firstName} ${b.displayName}`,
-              undefined,
-              { sensitivity: 'base' },
-            )
-          )
+      for (const criterion of sort) {
+        const result = compareBy(criterion, a, b)
+        if (result !== 0) return result
       }
+      return compareByName(a, b)
     })
 
     const total = members.length
     const start = (query.page - 1) * query.pageSize
-    return { members: members.slice(start, start + query.pageSize), total }
+    const page = members.slice(start, start + query.pageSize)
+    if (!filterByValidation) {
+      await this.markEditableAccounts(page, query.authz)
+    }
+    return { members: page, total }
   }
 
   /**
    * Set `canEditAccount` on each member: whether the viewer may edit the
    * person's identifiers (the account_editor right), with the same perimeter
-   * rule as the identifier routes. Meant for one page of members: the
+   * rule as the identifier routes, and `canSeeProfileValidation` (editable and
+   * wide-scoped). Meant for one page of members: the
    * memberships are only fetched when a scoped right has to be resolved.
    */
   async markEditableAccounts(
@@ -427,9 +491,17 @@ export class OrganizationUnitService {
     authz: AuthzContext = EMPTY_PRINCIPAL,
   ): Promise<void> {
     const ability = abilityFromAuthzContext(authz)
+    // The profile validation status is only shown to wide-scoped editors.
+    const isWide = hasWiderThanSelfPersonScope(
+      authz,
+      'update',
+      'Person',
+      'identifiers',
+    )
     const setAll = (canEdit: (member: StructureMember) => boolean) => {
       for (const member of members) {
         member.canEditAccount = canEdit(member)
+        member.canSeeProfileValidation = member.canEditAccount && isWide
       }
     }
 

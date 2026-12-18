@@ -16,9 +16,15 @@ import {
   PersonIdentifier as DbPersonIdentifier,
   SourcePersonIdentifierType,
 } from '@prisma/client'
-import { PersonMembership } from '@/types/PersonMembership'
+import {
+  PersonMembership,
+  PersonMembershipJson,
+} from '@/types/PersonMembership'
 import { HalCollectionUnit } from '@/types/HalCollectionUnit'
-import { PersonEmployment } from '@/types/PersonEmployment'
+import {
+  PersonEmployment,
+  PersonEmploymentJson,
+} from '@/types/PersonEmployment'
 import { SourcePerson, SourcePersonJson } from '@/types/SourcePerson'
 import { SourcePersonIdentifier } from '@/types/SourcePersonIdentifier'
 import { normalizeSearchText } from '@/utils/fuzzySearch/fuzzySearch'
@@ -30,13 +36,14 @@ interface PersonJson extends IAgentJson {
   uid: string
   slug: string | null
   external: boolean
+  validated?: boolean
   email?: string | null
   displayName?: string
   firstName?: string
   lastName?: string
   identifiers?: Array<PersonIdentifierJson | ORCIDIdentifierJson>
-  memberships?: PersonMembership[]
-  employments?: PersonEmployment[]
+  memberships?: PersonMembershipJson[]
+  employments?: PersonEmploymentJson[]
   records: SourcePersonJson[]
 }
 
@@ -54,6 +61,8 @@ class Person implements IAgent, Authorizable {
    */
   public unhydratedMembershipOrgUids: string[] = []
   public unhydratedEmploymentOrgUids: string[] = []
+  /** The profile was reviewed by a wide-scoped account editor (local only). */
+  public validated = false
 
   constructor(
     public uid: string,
@@ -223,7 +232,14 @@ class Person implements IAgent, Authorizable {
     return `${firstName ?? ''} ${lastName ?? ''}`.trim()
   }
 
-  static fromDbPerson(person: PersonWithRelations): Person {
+  /**
+   * @param options.withValidation hydrate the profile validation status; only
+   * account reads set it, and their routes mask it for unauthorised viewers.
+   */
+  static fromDbPerson(
+    person: PersonWithRelations,
+    options?: { withValidation?: boolean },
+  ): Person {
     const displayName = Person.computeDisplayName(
       person.firstName,
       person.lastName,
@@ -254,6 +270,8 @@ class Person implements IAgent, Authorizable {
       person.employments?.map((employment) =>
         PersonEmployment.fromDbPersonEmployment(employment),
       ) ?? []
+    hydrated.validated =
+      (options?.withValidation ?? false) && (person.validated ?? false)
     return hydrated
   }
 
@@ -300,12 +318,15 @@ class Person implements IAgent, Authorizable {
       json.firstName ?? '',
       json.lastName ?? '',
       (json.identifiers ?? []).map((x) => Person.identifiersFromJson(x)),
-      json.memberships ?? [],
+      (json.memberships ?? []).map(PersonMembership.fromJson),
       'person',
       json.slug ?? null,
       json.records.map((record) => SourcePerson.fromJson(record)),
     )
-    hydrated.employments = json.employments ?? []
+    hydrated.employments = (json.employments ?? []).map(
+      PersonEmployment.fromJson,
+    )
+    hydrated.validated = json.validated ?? false
     return hydrated
   }
 

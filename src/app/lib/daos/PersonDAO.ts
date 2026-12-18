@@ -13,9 +13,11 @@ import {
   PersonIdentifier,
   PersonIdentifierType,
 } from '@/types/PersonIdentifier'
-import { AbstractDAO } from '@/lib/daos/AbstractDAO'
-import { CreateActionParams } from '@/lib/daos/ActionDAO'
-import { identifiersWithOrcidGrantInclude } from '@/lib/daos/personIncludes'
+import { AbstractDAO, DbClient } from '@/lib/daos/AbstractDAO'
+import {
+  identifiersWithOrcidGrantInclude,
+  organizationUnitWithParentsInclude,
+} from '@/lib/daos/personIncludes'
 import {
   isUniqueConstraintError,
   UniqueConstraintError,
@@ -40,21 +42,6 @@ import {
   withWordSimilarityThreshold,
 } from '@/lib/daos/search/trigramSearchSql'
 import { tokenizeSearchQuery } from '@/utils/fuzzySearch/fuzzySearch'
-/**
- * Thrown when an identifier cannot be created because one already exists —
- * either the person already has an identifier of that type, or the value is
- * already used by another person (`@@unique([type, value])`). Callers translate
- * this into a 409 (remove-before-add).
- */
-const organizationUnitWithParentsInclude = {
-  include: {
-    labels: true,
-    parents: { include: { parent: true } },
-    identifiers: true,
-    descriptions: true,
-  },
-} satisfies Prisma.OrganizationUnitDefaultArgs
-
 /** Relations mapped by Person.fromDbPerson for people search results. */
 const peopleSearchInclude = {
   memberships: {
@@ -78,16 +65,12 @@ const LOCAL_ONLY_IDENTIFIER_TYPES: PersonIdentifierType[] = [
   PersonIdentifierType.hal_login,
 ]
 
-/** Record outgoing actions inside a transaction, next to the change they announce. */
-const recordActions = async (
-  tx: Prisma.TransactionClient,
-  actions: CreateActionParams[],
-): Promise<void> => {
-  for (const action of actions) {
-    await tx.action.create({ data: { path: null, ...action } })
-  }
-}
-
+/**
+ * Thrown when an identifier cannot be created because one already exists —
+ * either the person already has an identifier of that type, or the value is
+ * already used by another person (`@@unique([type, value])`). Callers translate
+ * this into a 409 (remove-before-add).
+ */
 export class IdentifierConflictError extends Error {
   constructor(
     public readonly reason: IdentifierConflictReason = 'slot_taken',
@@ -151,6 +134,9 @@ export class PersonDAO extends AbstractDAO {
         try {
           const dbPerson = await this.prismaClient.person.upsert({
             where: { uid: person.uid },
+            // `validated`, `validatedAt` and `validatedBy` are local-only (set from
+            // the account page): graph syncs must never write them, so they are
+            // left out of both branches.
             update: {
               email: person.email,
               displayName: person.displayName,
@@ -214,7 +200,11 @@ export class PersonDAO extends AbstractDAO {
           // return value, so there is no need to re-fetch them here.
           return dbPerson
         } catch (error) {
-          if (isUniqueConstraintError(error) && baseSlug) {
+          if (
+            isUniqueConstraintError(error) &&
+            baseSlug &&
+            !this.inTransaction
+          ) {
             console.error(
               `Slug collision detected for '${uniqueSlug}', retrying...`,
             )
@@ -287,7 +277,7 @@ export class PersonDAO extends AbstractDAO {
           if (fields.some((field) => String(field).includes('uid'))) {
             throw new PersonAlreadyExistsError(person.uid)
           }
-          if (baseSlug) {
+          if (baseSlug && !this.inTransaction) {
             console.error(
               `Slug collision detected for '${uniqueSlug}', retrying...`,
             )
@@ -352,7 +342,7 @@ export class PersonDAO extends AbstractDAO {
     personId: number,
     replace?: { keepOrgUids: string[] },
   ): Promise<void> {
-    const organizationUnitDAO = new OrganizationUnitDAO()
+    const organizationUnitDAO = new OrganizationUnitDAO(this.prismaClient)
     const resolved: { unitId: number; membership: PersonMembership }[] = []
     for (const membership of memberships) {
       const dbOrganizationUnit =
@@ -368,7 +358,8 @@ export class PersonDAO extends AbstractDAO {
       resolved.push({ unitId: dbOrganizationUnit.id, membership })
     }
 
-    const write = async (tx: Prisma.TransactionClient) => {
+    // A transaction client in replace mode, the bound client otherwise
+    const write = async (tx: DbClient) => {
       if (replace) {
         await tx.membership.deleteMany({
           where: {
@@ -402,7 +393,7 @@ export class PersonDAO extends AbstractDAO {
     }
 
     if (replace) {
-      await this.prismaClient.$transaction(write)
+      await this.transaction(write)
     } else {
       await write(this.prismaClient)
     }
@@ -423,7 +414,7 @@ export class PersonDAO extends AbstractDAO {
     personId: number,
     replace?: { keepOrgUids: string[] },
   ): Promise<void> {
-    const organizationUnitDAO = new OrganizationUnitDAO()
+    const organizationUnitDAO = new OrganizationUnitDAO(this.prismaClient)
     const resolved: { unitId: number; employment: PersonEmployment }[] = []
     for (const employment of employments) {
       const dbOrganizationUnit =
@@ -439,7 +430,8 @@ export class PersonDAO extends AbstractDAO {
       resolved.push({ unitId: dbOrganizationUnit.id, employment })
     }
 
-    const write = async (tx: Prisma.TransactionClient) => {
+    // A transaction client in replace mode, the bound client otherwise
+    const write = async (tx: DbClient) => {
       if (replace) {
         await tx.employment.deleteMany({
           where: {
@@ -473,7 +465,7 @@ export class PersonDAO extends AbstractDAO {
     }
 
     if (replace) {
-      await this.prismaClient.$transaction(write)
+      await this.transaction(write)
     } else {
       await write(this.prismaClient)
     }
@@ -496,7 +488,7 @@ export class PersonDAO extends AbstractDAO {
     personId: number,
     replace = false,
   ): Promise<void> {
-    const sourcePersonDAO = new SourcePersonDAO()
+    const sourcePersonDAO = new SourcePersonDAO(this.prismaClient)
     for (const record of records) {
       await sourcePersonDAO.createOrUpdateSourcePerson(record, personId)
     }
@@ -578,7 +570,7 @@ export class PersonDAO extends AbstractDAO {
     retries = 0,
   ): Promise<void> {
     try {
-      await this.prismaClient.$transaction(async (tx) => {
+      await this.transaction(async (tx) => {
         const existing = await tx.personIdentifier.findMany({
           where: { personId },
           select: { id: true, type: true, value: true, validated: true },
@@ -661,6 +653,8 @@ export class PersonDAO extends AbstractDAO {
     } catch (error: unknown) {
       console.error('Error during identifier upsert:', error as Error)
       if (isUniqueConstraintError(error)) {
+        // A retry would run in an already-aborted transaction
+        if (this.inTransaction) throw error
         if (retries < 3) {
           console.warn('Retrying identifier upsert...')
           await this.upsertIdentifiers(
@@ -688,13 +682,11 @@ export class PersonDAO extends AbstractDAO {
    * @param personUid - The UID of the person
    * @param idHals - The idHAL forms of the account (idhals and/or idhali)
    * @param halLogin - The HAL account login
-   * @param actions - Outgoing actions recorded in the same transaction
    */
   public async upsertHalIdentifiers(
     personUid: string,
     idHals: PersonIdentifier[],
     halLogin: string,
-    actions: CreateActionParams[] = [],
   ): Promise<void> {
     if (idHals.length === 0) {
       throw new Error('upsertHalIdentifiers called without any idHAL')
@@ -722,7 +714,7 @@ export class PersonDAO extends AbstractDAO {
       ...idHals,
     ]
     try {
-      await this.prismaClient.$transaction(async (tx) => {
+      await this.transaction(async (tx) => {
         for (const identifier of identifiers) {
           await tx.personIdentifier.upsert({
             where: { personId_type: { personId, type: identifier.type } },
@@ -734,7 +726,6 @@ export class PersonDAO extends AbstractDAO {
             },
           })
         }
-        await recordActions(tx, actions)
       })
     } catch (error) {
       if (isUniqueConstraintError(error)) {
@@ -751,12 +742,11 @@ export class PersonDAO extends AbstractDAO {
    * {@link upsertIdentifier} this never overwrites an existing value: identifier
    * changes are handled as remove-then-add. Throws {@link IdentifierConflictError}
    * when a row of one of the types already exists for the person, or a value is
-   * already used elsewhere. The actions are recorded in the same transaction.
+   * already used elsewhere.
    */
   public async createIdentifiers(
     identifiers: PersonIdentifier[],
     personUid: string,
-    actions: CreateActionParams[] = [],
   ): Promise<void> {
     const person = await this.prismaClient.person.findUnique({
       where: { uid: personUid },
@@ -767,16 +757,13 @@ export class PersonDAO extends AbstractDAO {
     }
 
     try {
-      await this.prismaClient.$transaction(async (tx) => {
-        await tx.personIdentifier.createMany({
-          data: identifiers.map((identifier) => ({
-            personId: person.id,
-            type: identifier.type as PersonIdentifierType,
-            value: identifier.value,
-            validated: identifier.validated,
-          })),
-        })
-        await recordActions(tx, actions)
+      await this.prismaClient.personIdentifier.createMany({
+        data: identifiers.map((identifier) => ({
+          personId: person.id,
+          type: identifier.type as PersonIdentifierType,
+          value: identifier.value,
+          validated: identifier.validated,
+        })),
       })
     } catch (error) {
       if (isUniqueConstraintError(error)) {
@@ -845,23 +832,43 @@ export class PersonDAO extends AbstractDAO {
   }
 
   /**
-   * Mark a person's identifiers of the given types as validated. The actions
-   * are recorded in the same transaction so a flag is never set without its
-   * outgoing message.
+   * Mark a person's identifiers of the given types as validated.
    * @returns whether an identifier row was updated
    */
   public async markIdentifiersValidated(
     personUid: string,
     types: PersonIdentifierType[],
-    actions: CreateActionParams[] = [],
   ): Promise<boolean> {
-    return this.prismaClient.$transaction(async (tx) => {
-      const { count } = await tx.personIdentifier.updateMany({
-        where: { person: { uid: personUid }, type: { in: types } },
-        data: { validated: true },
+    const { count } = await this.prismaClient.personIdentifier.updateMany({
+      where: { person: { uid: personUid }, type: { in: types } },
+      data: { validated: true },
+    })
+    return count > 0
+  }
+
+  /**
+   * Mark a person's profile as validated (with the date and the validator's
+   * person uid), along with the given identifiers, in one transaction.
+   * Returns false, changing nothing, when the profile already was validated.
+   */
+  public async markPersonValidated(
+    personUid: string,
+    validatedBy: string | null,
+    identifierTypes: PersonIdentifierType[] = [],
+  ): Promise<boolean> {
+    return this.transaction(async (tx) => {
+      const { count } = await tx.person.updateMany({
+        where: { uid: personUid, validated: false },
+        data: { validated: true, validatedAt: new Date(), validatedBy },
       })
-      await recordActions(tx, actions)
-      return count > 0
+      if (count === 0) return false
+      if (identifierTypes.length > 0) {
+        await tx.personIdentifier.updateMany({
+          where: { person: { uid: personUid }, type: { in: identifierTypes } },
+          data: { validated: true },
+        })
+      }
+      return true
     })
   }
 
@@ -908,14 +915,13 @@ export class PersonDAO extends AbstractDAO {
   }
 
   /**
-   * Persist an authenticated ORCID in a single transaction: the identifier row,
-   * its encrypted OAuth extension and the outgoing actions. Throws
+   * Persist an authenticated ORCID in a single transaction: the identifier row
+   * and its encrypted OAuth extension. Throws
    * {@link IdentifierConflictError} when another person holds the ORCID.
    */
   public async upsertAuthenticatedOrcidIdentifier(
     personUid: string,
     identifier: ORCIDIdentifier,
-    actions: CreateActionParams[] = [],
   ): Promise<void> {
     const oauth = identifier.oauth
     if (!oauth) {
@@ -940,7 +946,7 @@ export class PersonDAO extends AbstractDAO {
     }
 
     try {
-      await this.prismaClient.$transaction(async (tx) => {
+      await this.transaction(async (tx) => {
         const row = await tx.personIdentifier.upsert({
           where: {
             personId_type: {
@@ -973,8 +979,6 @@ export class PersonDAO extends AbstractDAO {
           create: data,
           update: data,
         })
-
-        await recordActions(tx, actions)
       })
     } catch (error) {
       if (
@@ -1109,7 +1113,7 @@ export class PersonDAO extends AbstractDAO {
         return null
       }
 
-      return Person.fromDbPerson(dbPerson)
+      return Person.fromDbPerson(dbPerson, { withValidation: true })
     } catch (error) {
       console.error(`Error fetching person with slug ${slug}:`, error)
       throw new Error(`Failed to fetch person with slug ${slug}`)
@@ -1212,6 +1216,7 @@ export class PersonDAO extends AbstractDAO {
           displayName: true,
           firstName: true,
           lastName: true,
+          validated: true,
           identifiers: {
             select: {
               type: true,
@@ -1295,7 +1300,7 @@ export class PersonDAO extends AbstractDAO {
         return null
       }
 
-      return Person.fromDbPerson(dbPerson)
+      return Person.fromDbPerson(dbPerson, { withValidation: true })
     } catch (error) {
       console.error(`Error fetching person with uid ${uid}:`, error)
       throw new Error(`Failed to fetch person with uid ${uid}`)
@@ -1303,13 +1308,11 @@ export class PersonDAO extends AbstractDAO {
   }
 
   /**
-   * Delete a person's identifier and record the actions in the same
-   * transaction.
+   * Delete a person's identifier.
    */
   public async deleteIdentifier(
     personUid: string,
     type: PersonIdentifierType,
-    actions: CreateActionParams[] = [],
   ): Promise<void> {
     const person = await this.prismaClient.person.findUnique({
       where: { uid: personUid },
@@ -1324,11 +1327,8 @@ export class PersonDAO extends AbstractDAO {
     const types: PersonIdentifierType[] = isIdHalType(type)
       ? [...ID_HAL_TYPES, PersonIdentifierType.hal_login]
       : [type]
-    await this.prismaClient.$transaction(async (tx) => {
-      await tx.personIdentifier.deleteMany({
-        where: { personId: person.id, type: { in: types } },
-      })
-      await recordActions(tx, actions)
+    await this.prismaClient.personIdentifier.deleteMany({
+      where: { personId: person.id, type: { in: types } },
     })
   }
 

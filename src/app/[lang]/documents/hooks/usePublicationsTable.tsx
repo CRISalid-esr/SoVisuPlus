@@ -53,6 +53,7 @@ import dayjs, { Dayjs } from 'dayjs'
 import { LocaleDateFormats } from '@/types/LocaleDateFormats'
 import HalStatusCell from '@/app/[lang]/documents/components/HalStatusCell'
 import HalStatusCellBadge, {
+  HalActionRights,
   HalStatusCellType,
 } from '@/app/[lang]/documents/components/HalStatusCellBadge'
 import { HalSubmitType, OAStatus } from '@prisma/client'
@@ -76,8 +77,11 @@ import InfoIcon from '@mui/icons-material/Info'
 import {
   COLUMN_FILTERS_KEY,
   ColumnFiltersByTab,
+  CONCEPTS_FILTER_KEY,
+  ConceptFilter,
   DEFAULT_PAGINATION,
   readInitialColumnFilters,
+  readInitialConceptsFilter,
   readInitialGlobalFilter,
   readInitialPagination,
   readInitialSorting,
@@ -93,7 +97,9 @@ import {
 } from '@/types/HalStatusFilter'
 import { useSession } from 'next-auth/react'
 import { abilityFromAuthzContext } from '@/app/auth/ability'
+import { canDepositForPerspective } from '@/app/auth/halDepositAbility'
 import { PermissionAction } from '@/types/Permission'
+import { isPerson } from '@/types/Person'
 import {
   applyTabScope,
   normalizeDateFilters,
@@ -167,6 +173,7 @@ const usePublicationsTableStorage = (
   globalFilter: string,
   sorting: MRT_SortingState,
   structuresFilter: { uid: string; name: string }[],
+  conceptsFilter: ConceptFilter[],
   columnFiltersByTab: ColumnFiltersByTab,
   pagination: {
     pageIndex: number
@@ -185,6 +192,7 @@ const usePublicationsTableStorage = (
   setStructuresFilter: React.Dispatch<
     React.SetStateAction<{ uid: string; name: string }[]>
   >,
+  setConceptsFilter: React.Dispatch<React.SetStateAction<ConceptFilter[]>>,
 ) => {
   useEffect(() => {
     const id = setTimeout(() => {
@@ -213,6 +221,16 @@ const usePublicationsTableStorage = (
     }, 250)
     return () => clearTimeout(id)
   }, [structuresFilter])
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      sessionStorage.setItem(
+        CONCEPTS_FILTER_KEY,
+        JSON.stringify(conceptsFilter),
+      )
+    }, 250)
+    return () => clearTimeout(id)
+  }, [conceptsFilter])
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -249,12 +267,14 @@ const usePublicationsTableStorage = (
         // context (and any other filter) is meaningless under a new
         // perspective. Every tab is cleared, not just the one on screen.
         setStructuresFilter([])
+        setConceptsFilter([])
         setColumnFiltersByTab({})
         setGlobalFilter('')
         sessionStorage.setItem(
           'mrt_structuresFilter_publication_table',
           JSON.stringify([]),
         )
+        sessionStorage.setItem(CONCEPTS_FILTER_KEY, JSON.stringify([]))
         sessionStorage.setItem(COLUMN_FILTERS_KEY, JSON.stringify({}))
         sessionStorage.setItem(
           'mrt_global_publication_table',
@@ -274,12 +294,14 @@ const usePublicationsTableStorage = (
     setGlobalFilter,
     setColumnFiltersByTab,
     setStructuresFilter,
+    setConceptsFilter,
   ])
 }
 
 const usePublicationsTableDataFetching = (
   columnFiltersByTab: ColumnFiltersByTab,
   structuresFilter: { uid: string; name: string }[],
+  conceptsFilter: ConceptFilter[],
   globalFilter: string,
   sorting: MRT_SortingState,
   pagination: {
@@ -312,10 +334,14 @@ const usePublicationsTableDataFetching = (
         id: 'structures',
         value: structuresFilter.map((s) => s.uid),
       })
+      filters.push({
+        id: 'concepts',
+        value: conceptsFilter.flatMap((c) => c.uids),
+      })
 
       return applyTabScope(filters, tab)
     },
-    [columnFiltersByTab, structuresFilter],
+    [columnFiltersByTab, structuresFilter, conceptsFilter],
   )
 
   useEffect(() => {
@@ -459,6 +485,10 @@ export const usePublicationsTable = (
     { uid: string; name: string }[]
   >(readInitialStructuresFilter)
 
+  const [conceptsFilter, setConceptsFilter] = useState<ConceptFilter[]>(
+    readInitialConceptsFilter,
+  )
+
   const [yearsFilter, setYearsFilter] = useState<Dayjs[]>([])
 
   const initialPagination = useMemo(() => {
@@ -474,12 +504,14 @@ export const usePublicationsTable = (
     globalFilter,
     sorting,
     structuresFilter,
+    conceptsFilter,
     columnFiltersByTab,
     pagination,
     setPagination,
     setGlobalFilter,
     setColumnFiltersByTab,
     setStructuresFilter,
+    setConceptsFilter,
   )
 
   // Declared after usePublicationsTableStorage so that, in a commit where the
@@ -502,19 +534,33 @@ export const usePublicationsTable = (
       ? rawStructures
       : [rawStructures]
     const years = searchParams.get('years')
-    if (structures && years) {
+    // Open-ended period starting on an exact day (YYYY-MM-DD)
+    const from = searchParams.get('from')
+    if (years || from) {
       setStructuresFilter(structures)
       const formattedYears = years
-        .split(',')
-        .map((year) => dayjs(year, 'YYYY', true))
-        .map((date, index) =>
-          index === 0 ? date.startOf('year') : date.endOf('year'),
-        )
-      // Keep only the date filter when the link asks for a reset.
+        ? years
+            .split(',')
+            .map((year) => dayjs(year, 'YYYY', true))
+            .map((date, index) =>
+              index === 0 ? date.startOf('year') : date.endOf('year'),
+            )
+        : [dayjs(from, 'YYYY-MM-DD', true)]
+      const contributor = searchParams.get('contributor')
+      const concepts: ConceptFilter[] = JSON.parse(
+        searchParams.get('concepts') || '[]',
+      )
+      // Keep only the filters carried by the link when it asks for a reset.
       if (searchParams.get('resetFilters') === 'true') {
         setColumnFiltersByTab({
-          [selectedTab]: [{ id: 'date', value: formattedYears }],
+          [selectedTab]: [
+            { id: 'date', value: formattedYears },
+            ...(contributor
+              ? [{ id: 'contributions', value: contributor }]
+              : []),
+          ],
         })
+        setConceptsFilter(concepts)
         setGlobalFilter('')
         setPagination((previous) => ({ ...previous, pageIndex: 0 }))
       } else {
@@ -522,8 +568,11 @@ export const usePublicationsTable = (
       }
       const params = new URLSearchParams(searchParams.toString())
       params.delete('years')
+      params.delete('from')
       params.delete('structures')
       params.delete('resetFilters')
+      params.delete('contributor')
+      params.delete('concepts')
       router.replace(`/${lang}/documents?${params}`)
     }
   }, [currentPerspective, lang, router, searchParams, selectedTab])
@@ -575,6 +624,7 @@ export const usePublicationsTable = (
   usePublicationsTableDataFetching(
     columnFiltersByTab,
     structuresFilter,
+    conceptsFilter,
     globalFilter,
     sorting,
     pagination,
@@ -584,8 +634,22 @@ export const usePublicationsTable = (
 
   const typeOptions = useMemo(() => createDocTypeTree(_), [_])
 
-  // On the "outside HAL" tab the in-collection statuses can never match, so
-  // only the statuses listed in OUTSIDE_HAL_TAB_STATUSES are offered.
+  const canDeposit = useMemo(
+    () => canDepositForPerspective(ability, currentPerspective),
+    [ability, currentPerspective],
+  )
+  const halActionRights = useMemo<HalActionRights>(
+    () => ({
+      canDeposit,
+      canEditIdentifiers:
+        isPerson(currentPerspective) &&
+        ability.can(PermissionAction.update, currentPerspective, 'identifiers'),
+    }),
+    [ability, canDeposit, currentPerspective],
+  )
+
+  // On the "outside HAL" tab the in-HAL statuses can never match, so only the
+  // statuses listed in OUTSIDE_HAL_TAB_STATUSES are offered.
   const halStatusFilterSelectOptions = useMemo(() => {
     const options = [
       {
@@ -594,7 +658,6 @@ export const usePublicationsTable = (
             type={HalStatusCellType.InCollection}
             acronyms={[]}
             halSubmitType={HalSubmitType.file}
-            halUrl={''}
             isSingleLine
           />
         ),
@@ -603,17 +666,33 @@ export const usePublicationsTable = (
       {
         label: (
           <HalStatusCellBadge
-            type={HalStatusCellType.NotInSyncWithCollection}
+            type={HalStatusCellType.OutOfCollection}
             halSubmitType={HalSubmitType.file}
             acronyms={[]}
-            halUrl={''}
-            hasBeenUpdated={false}
-            isOutOfCollection={false}
+            isSingleLine
+          />
+        ),
+        value: HalStatusFilterValue.OutOfCollection,
+      },
+      {
+        label: (
+          <HalStatusCellBadge
+            type={HalStatusCellType.InModeration}
             isSingleLine
             documentUid={''}
           />
         ),
-        value: HalStatusFilterValue.OutOfCollection,
+        value: HalStatusFilterValue.InModeration,
+      },
+      {
+        label: (
+          <HalStatusCellBadge
+            type={HalStatusCellType.ActionRequired}
+            isSingleLine
+            documentUid={''}
+          />
+        ),
+        value: HalStatusFilterValue.ActionRequired,
       },
       {
         label: (
@@ -627,12 +706,19 @@ export const usePublicationsTable = (
       },
     ]
 
+    // A deposit awaiting an action is only revealed to its potential depositors
+    const visibleOptions = canDeposit
+      ? options
+      : options.filter(
+          (option) => option.value !== HalStatusFilterValue.ActionRequired,
+        )
+
     return selectedTab === OUTSIDE_HAL_TAB
-      ? options.filter((option) =>
+      ? visibleOptions.filter((option) =>
           OUTSIDE_HAL_TAB_STATUSES.includes(option.value),
         )
-      : options
-  }, [selectedTab])
+      : visibleOptions
+  }, [selectedTab, canDeposit])
 
   const columns = useMemo<
     MRT_ColumnDef<Document>[]
@@ -807,7 +893,7 @@ export const usePublicationsTable = (
         accessorKey: 'halStatus',
         header: t`documents_page_halStatus_column`,
         Cell({ row }) {
-          return <HalStatusCell row={row} />
+          return <HalStatusCell row={row} rights={halActionRights} />
         },
         filterVariant: 'multi-select',
         // @ts-expect-error: so that label accepts an Element
@@ -938,6 +1024,7 @@ export const usePublicationsTable = (
     _,
     typeOptions,
     halStatusFilterSelectOptions,
+    halActionRights,
   ])
   // The user has any selectable row only if they can merge at least one listed
   // document that isn't waiting for an update — drives the toolbar "select all"
@@ -1061,11 +1148,16 @@ export const usePublicationsTable = (
     ],
   )
 
-  const table = useDocumentTable(tableOptions, () => setStructuresFilter([]))
+  const table = useDocumentTable(tableOptions, () => {
+    setStructuresFilter([])
+    setConceptsFilter([])
+  })
   return {
     table: table,
     selectedDocuments: selectedDocuments,
     structuresFilter: structuresFilter,
     setStructuresFilter: setStructuresFilter,
+    conceptsFilter: conceptsFilter,
+    setConceptsFilter: setConceptsFilter,
   }
 }

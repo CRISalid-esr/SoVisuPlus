@@ -3,10 +3,11 @@ import { DocumentService } from '@/lib/services/DocumentService'
 import { AgentType, agentTypeFromString } from '@/types/IAgent'
 import { documentSearchQueryLengthError } from '@/utils/fuzzySearch/searchQueryLength'
 import { requireSession } from '@/app/auth/requireSession'
+import { abilityFromAuthzContext } from '@/app/auth/ability'
 import { isHiddenPerspective } from '@/app/auth/structureVisibility'
 
 export const GET = async (req: NextRequest) => {
-  const { error: authError } = await requireSession()
+  const { session, error: authError } = await requireSession()
   if (authError) return authError
 
   try {
@@ -60,6 +61,8 @@ export const GET = async (req: NextRequest) => {
       contributorType,
       halCollectionCodes,
       areHalCollectionCodesOmitted,
+      // Deposits awaiting an action are only revealed to depositors
+      ability: abilityFromAuthzContext(session.user.authz),
     })
 
     return NextResponse.json({ totalItems })

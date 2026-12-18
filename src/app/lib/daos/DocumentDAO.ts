@@ -1,13 +1,22 @@
-import { DocumentWithRelations as DbDocument } from '@/prisma-schema/extended-client'
+import {
+  DocumentWithRelations as DbDocument,
+  documentLatestHalDepositInclude,
+} from '@/prisma-schema/extended-client'
 import {
   AuthorityOrganization as DbAuthorityOrganization,
   Concept as DbConcept,
   DocumentState,
+  HalDepositStatus,
   OAStatus,
   Person as DbPerson,
   Prisma,
 } from '@prisma/client'
-import { Document, DocumentType } from '@/types/Document'
+import {
+  ACTION_REQUIRED_DEPOSIT_STATUSES,
+  Document,
+  DocumentType,
+  IN_MODERATION_DEPOSIT_STATUSES,
+} from '@/types/Document'
 import { AbstractDAO } from '@/lib/daos/AbstractDAO'
 import { PersonDAO } from './PersonDAO'
 import { SourcePersonDAO } from '@/lib/daos/SourcePersonDAO'
@@ -24,7 +33,10 @@ import { PublicationIdentifier } from '@/types/PublicationIdentifier'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library'
 import { Literal, LiteralJson } from '@/types/Literal'
 import { AuthorityOrganizationDAO } from '@/lib/daos/AuthorityOrganizationDAO'
-import { HalStatusFilterValue } from '@/types/HalStatusFilter'
+import {
+  halStatusFilterDependsOnDeposits,
+  HalStatusFilterValue,
+} from '@/types/HalStatusFilter'
 import { DashboardDocumentData } from '@/types/DashboardDocumentData'
 import { batchPageArgs, fetchInBatches } from '@/lib/daos/fetchInBatches'
 import {
@@ -50,6 +62,8 @@ interface FetchDocumentsFromDBParams {
   contributorUids: string[]
   halCollectionCodes: string[]
   areHalCollectionCodesOmitted: boolean
+  // Whether the user may deposit on behalf of the perspective
+  showsActionRequiredDeposits?: boolean
 }
 
 // Mirrors FetchDocumentsFromDBParams minus paging and sorting.
@@ -60,10 +74,18 @@ interface CountDocumentsFromDBParams {
   contributorUids: string[]
   halCollectionCodes: string[]
   areHalCollectionCodesOmitted: boolean
+  // Whether the user may deposit on behalf of the perspective
+  showsActionRequiredDeposits?: boolean
 }
 
 /** Column filters matched as free text, like the global search term. */
 const TEXT_SEARCH_FILTER_IDS = ['titles', 'contributions', 'publishedIn']
+
+/** Documents whose latest HAL deposit is in moderation or awaits an action. */
+type PendingHalDepositDocumentIds = {
+  inModeration: number[]
+  actionRequired: number[]
+}
 
 export class DocumentDAO extends AbstractDAO {
   /**
@@ -288,7 +310,7 @@ export class DocumentDAO extends AbstractDAO {
         })
       }
 
-      const conceptDAO = new ConceptDAO()
+      const conceptDAO = new ConceptDAO(this.prismaClient)
       for (const subject of subjects) {
         let concept: DbConcept
         try {
@@ -315,8 +337,10 @@ export class DocumentDAO extends AbstractDAO {
         }
       }
 
-      const personDAO = new PersonDAO()
-      const authorityOrganizationDAO = new AuthorityOrganizationDAO()
+      const personDAO = new PersonDAO(this.prismaClient)
+      const authorityOrganizationDAO = new AuthorityOrganizationDAO(
+        this.prismaClient,
+      )
       for (const contribution of contributions) {
         let person: DbPerson
         try {
@@ -404,7 +428,7 @@ export class DocumentDAO extends AbstractDAO {
         },
       })
 
-      const sourcePersonDAO = new SourcePersonDAO()
+      const sourcePersonDAO = new SourcePersonDAO(this.prismaClient)
 
       for (const record of records) {
         try {
@@ -537,6 +561,10 @@ export class DocumentDAO extends AbstractDAO {
       areHalCollectionCodesOmitted: boolean
     },
     searchVariants: Map<string, string[]> = new Map(),
+    pendingHalDeposits: PendingHalDepositDocumentIds = {
+      inModeration: [],
+      actionRequired: [],
+    },
   ): Prisma.DocumentWhereInput {
     const variantsOf = (token: string) => searchVariants.get(token) ?? [token]
     const containsAnyVariant = <Field extends string>(
@@ -563,7 +591,7 @@ export class DocumentDAO extends AbstractDAO {
     })
 
     const publicationListRolesFilter = parseStrArrayEnvVar(
-      process.env.PUBLICATION_LIST_ROLES_FILTER,
+      process.env.NEXT_PUBLIC_PUBLICATION_LIST_ROLES_FILTER,
     )
 
     const perspectiveRolesFilter: string[] = parseStrArrayEnvVar(
@@ -595,7 +623,9 @@ export class DocumentDAO extends AbstractDAO {
           ...searchTokens.map((token): Prisma.DocumentWhereInput => ({
             OR: [
               {
-                titles: { some: containsAnyVariant('normalizedValue', token) },
+                titles: {
+                  some: containsAnyVariant('normalizedValue', token),
+                },
               },
               {
                 contributions: {
@@ -702,6 +732,19 @@ export class DocumentDAO extends AbstractDAO {
           }
         }
       }
+      if (
+        filter.id === 'concepts' &&
+        Array.isArray(filter.value) &&
+        filter.value.length > 0
+      ) {
+        where = {
+          ...where,
+          AND: [
+            ...this.computeExistingAnd(where),
+            { subjects: { some: { uid: { in: filter.value } } } },
+          ],
+        }
+      }
       if (filter.id === 'type' && Array.isArray(filter.value)) {
         where = {
           ...where,
@@ -799,12 +842,33 @@ export class DocumentDAO extends AbstractDAO {
             })
           }
 
+          // Without HAL record, the badge follows the latest deposit's status
+          if (type === HalStatusFilterValue.ActionRequired) {
+            halStatusOr.push({
+              records: { none: { platform: halPlatform } },
+              id: { in: pendingHalDeposits.actionRequired },
+            })
+          }
+
+          if (type === HalStatusFilterValue.InModeration) {
+            halStatusOr.push({
+              records: { none: { platform: halPlatform } },
+              id: { in: pendingHalDeposits.inModeration },
+            })
+          }
+
           if (type === HalStatusFilterValue.OutsideHal) {
             halStatusOr.push({
               records: {
                 none: {
                   platform: halPlatform,
                 },
+              },
+              id: {
+                notIn: [
+                  ...pendingHalDeposits.inModeration,
+                  ...pendingHalDeposits.actionRequired,
+                ],
               },
             })
           }
@@ -919,6 +983,7 @@ export class DocumentDAO extends AbstractDAO {
     const where = this.createFetchDocumentsWhere(
       params,
       await this.expandTextSearch(params),
+      await this.fetchPendingHalDepositDocumentIds(params),
     )
     const orderBy = this.createFetchDocumentsOrderBy(params)
 
@@ -982,6 +1047,7 @@ export class DocumentDAO extends AbstractDAO {
             identifiers: true,
           },
         },
+        ...documentLatestHalDepositInclude,
       },
     })
 
@@ -998,7 +1064,8 @@ export class DocumentDAO extends AbstractDAO {
   /**
    * Per-document facts needed by the research-structures directory KPIs:
    * contributor person ids, OA statuses and HAL-record presence of every
-   * document published since the cutoff.
+   * document whose publication period ends on or after the cutoff, as the
+   * date filter of the publications list does.
    */
   public async fetchDocumentStatsSince(cutoff: Date): Promise<
     {
@@ -1010,7 +1077,7 @@ export class DocumentDAO extends AbstractDAO {
     }[]
   > {
     const documents = await this.prismaClient.document.findMany({
-      where: { publicationDateStart: { gte: cutoff } },
+      where: { publicationDateEnd: { gte: cutoff } },
       select: {
         id: true,
         oaStatus: true,
@@ -1158,8 +1225,52 @@ export class DocumentDAO extends AbstractDAO {
       where: this.createFetchDocumentsWhere(
         params,
         await this.expandTextSearch(params),
+        await this.fetchPendingHalDepositDocumentIds(params),
       ),
     })
+  }
+
+  /**
+   * Ids of the documents without HAL record whose latest HAL deposit (by
+   * creation date) is in moderation or awaits an action. Prisma cannot express
+   * "latest related row" in a where clause, hence the raw query; only run when
+   * the halStatus filter needs it. Excluding documents with a HAL record keeps
+   * the lists small: they only hold deposits not harvested yet.
+   */
+  private async fetchPendingHalDepositDocumentIds({
+    columnFilters,
+    showsActionRequiredDeposits = false,
+  }: CountDocumentsFromDBParams): Promise<PendingHalDepositDocumentIds> {
+    if (!halStatusFilterDependsOnDeposits(columnFilters)) {
+      return { inModeration: [], actionRequired: [] }
+    }
+
+    const rows = await this.prismaClient.$queryRaw<
+      { documentId: number; status: HalDepositStatus }[]
+    >`
+      SELECT "documentId", status
+      FROM (
+        SELECT DISTINCT ON ("documentId") "documentId", status
+        FROM "HalDeposit"
+        ORDER BY "documentId", "createdAt" DESC, id DESC
+      ) latest
+      WHERE NOT EXISTS (
+        SELECT 1 FROM "DocumentRecord" record
+        WHERE record."documentId" = latest."documentId"
+          AND record.platform::text = ${getBibliographicPlatformDbValue(BibliographicPlatform.HAL)}
+      )
+    `
+    const idsWith = (statuses: HalDepositStatus[]) =>
+      rows
+        .filter((row) => statuses.includes(row.status))
+        .map((row) => row.documentId)
+    return {
+      inModeration: idsWith(IN_MODERATION_DEPOSIT_STATUSES),
+      // Hidden from non-depositors: these documents then count as outside HAL
+      actionRequired: showsActionRequiredDeposits
+        ? idsWith(ACTION_REQUIRED_DEPOSIT_STATUSES)
+        : [],
+    }
   }
 
   /** Typo variants of the words of the global search and text filters. */
@@ -1288,70 +1399,103 @@ export class DocumentDAO extends AbstractDAO {
     })
   }
 
-  async modifyTitles(documentUid: string, titles: Literal[]): Promise<void> {
-    const document = await this.prismaClient.document.findUnique({
-      where: { uid: documentUid },
-      select: { id: true },
-    })
-
-    if (!document) {
-      throw new Error(`Document with UID ${documentUid} not found`)
-    }
-
-    await this.prismaClient.documentTitle.deleteMany({
-      where: { documentId: document.id },
-    })
-
-    await this.prismaClient.document.update({
-      where: { id: document.id },
-      data: {
-        titles: {
-          createMany: {
-            data: titles.map((title) => ({
-              language: title.language,
-              value: title.value,
-              normalizedValue: normalizeSearchText(title.value),
-            })),
+  /**
+   * Replace a document's titles in one transaction.
+   * @returns the replaced titles, read in the same transaction
+   */
+  async modifyTitles(
+    documentUid: string,
+    titles: Literal[],
+  ): Promise<Literal[]> {
+    return this.transaction(async (tx) => {
+      const document = await tx.document.findUnique({
+        where: { uid: documentUid },
+        select: {
+          id: true,
+          titles: {
+            select: { language: true, value: true },
+            orderBy: { id: 'asc' },
           },
         },
-      },
+      })
+
+      if (!document) {
+        throw new Error(`Document with UID ${documentUid} not found`)
+      }
+
+      await tx.documentTitle.deleteMany({
+        where: { documentId: document.id },
+      })
+
+      await tx.document.update({
+        where: { id: document.id },
+        data: {
+          titles: {
+            createMany: {
+              data: titles.map((title) => ({
+                language: title.language,
+                value: title.value,
+                normalizedValue: normalizeSearchText(title.value),
+              })),
+            },
+          },
+        },
+      })
+
+      return document.titles.map((title) => Literal.fromDbLiteral(title))
     })
   }
 
+  /**
+   * Replace a document's abstracts in one transaction.
+   * @returns the replaced abstracts, read in the same transaction
+   */
   async modifyAbstracts(
     documentUid: string,
     abstracts: Literal[],
-  ): Promise<void> {
-    const document = await this.prismaClient.document.findUnique({
-      where: { uid: documentUid },
-      select: { id: true },
-    })
-
-    if (!document) {
-      throw new Error(`Document with UID ${documentUid} not found`)
-    }
-
-    await this.prismaClient.documentAbstract.deleteMany({
-      where: { documentId: document.id },
-    })
-
-    await this.prismaClient.document.update({
-      where: { id: document.id },
-      data: {
-        abstracts: {
-          createMany: {
-            data: abstracts.map((abstract) => ({
-              language: abstract.language,
-              value: abstract.value,
-            })),
+  ): Promise<Literal[]> {
+    return this.transaction(async (tx) => {
+      const document = await tx.document.findUnique({
+        where: { uid: documentUid },
+        select: {
+          id: true,
+          abstracts: {
+            select: { language: true, value: true },
+            orderBy: { id: 'asc' },
           },
         },
-      },
+      })
+
+      if (!document) {
+        throw new Error(`Document with UID ${documentUid} not found`)
+      }
+
+      await tx.documentAbstract.deleteMany({
+        where: { documentId: document.id },
+      })
+
+      await tx.document.update({
+        where: { id: document.id },
+        data: {
+          abstracts: {
+            createMany: {
+              data: abstracts.map((abstract) => ({
+                language: abstract.language,
+                value: abstract.value,
+              })),
+            },
+          },
+        },
+      })
+
+      return document.abstracts.map((abstract) =>
+        Literal.fromDbLiteral(abstract),
+      )
     })
   }
 
   public async deleteDocumentByUid(uid: string): Promise<void> {
-    await this.prismaClient.$transaction(async (tx) => {
+    await this.transaction(async (tx) => {
       const doc = await tx.document.findUnique({
         where: { uid },
         select: { id: true },
@@ -1363,12 +1507,10 @@ export class DocumentDAO extends AbstractDAO {
         data: { subjects: { set: [] } },
       })
 
-      await Promise.all([
-        tx.documentRecord.deleteMany({ where: { documentId: doc.id } }),
-        tx.contribution.deleteMany({ where: { documentId: doc.id } }),
-        tx.documentTitle.deleteMany({ where: { documentId: doc.id } }),
-        tx.documentAbstract.deleteMany({ where: { documentId: doc.id } }),
-      ])
+      await tx.documentRecord.deleteMany({ where: { documentId: doc.id } })
+      await tx.contribution.deleteMany({ where: { documentId: doc.id } })
+      await tx.documentTitle.deleteMany({ where: { documentId: doc.id } })
+      await tx.documentAbstract.deleteMany({ where: { documentId: doc.id } })
 
       await tx.document.delete({ where: { id: doc.id } })
     })
@@ -1585,6 +1727,8 @@ export class DocumentDAO extends AbstractDAO {
         error instanceof PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
+        // A retry would run in an already-aborted transaction
+        if (this.inTransaction) throw error
         if (retries < 3) {
           console.warn('Retrying identifier upsert...')
           await this.upsertIdentifiers(

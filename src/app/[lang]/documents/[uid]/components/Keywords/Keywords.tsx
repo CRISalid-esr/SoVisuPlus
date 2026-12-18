@@ -147,57 +147,51 @@ const Keywords = () => {
                     width: '100%',
                   }}
                 >
-                  {Vocab.getVocabs()?.map(
-                    (vocab) =>
-                      Object.keys(VOCABS).includes(vocab.toUpperCase()) && (
-                        <Paper
-                          key={vocab + '-checkbox'}
-                          sx={{
-                            alignItems: 'center',
-                            display: 'flex',
-                            gap: 1,
-                            padding: '10px 8px',
-                          }}
+                  {Vocab.getVocabs()?.map((vocab) => (
+                    <Paper
+                      key={vocab + '-checkbox'}
+                      sx={{
+                        alignItems: 'center',
+                        display: 'flex',
+                        gap: 1,
+                        padding: '10px 8px',
+                      }}
+                    >
+                      <Checkbox onChange={handleCheckboxChange} name={vocab} />
+                      <Box
+                        sx={{
+                          alignItems: 'center',
+                          display: 'flex',
+                          gap: 1,
+                        }}
+                      >
+                        <Image
+                          src={VOCABS[vocab.toUpperCase()]?.icon || ''}
+                          alt={vocab.toUpperCase()}
+                          width={24}
+                          height={24}
+                        />
+                        <Link
+                          href={VOCABS[vocab.toUpperCase()]?.url || ''}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          sx={{ display: 'inherit' }}
                         >
-                          <Checkbox
-                            onChange={handleCheckboxChange}
-                            name={vocab}
-                          />
-                          <Box
-                            sx={{
-                              alignItems: 'center',
-                              display: 'flex',
-                              gap: 1,
-                            }}
-                          >
-                            <Image
-                              src={VOCABS[vocab.toUpperCase()]?.icon || ''}
-                              alt={vocab.toUpperCase()}
-                              width={24}
-                              height={24}
-                            />
-                            <Link
-                              href={VOCABS[vocab.toUpperCase()]?.url || ''}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                              sx={{ display: 'inherit' }}
-                            >
-                              <Typography>
-                                {VOCABS[vocab.toUpperCase()]?.name || ''}
-                              </Typography>
-                            </Link>
-                          </Box>
-                          <Tooltip
-                            title={VOCABS[vocab.toUpperCase()]?.org || ''}
-                            key={vocab + '-checkbox-and-label'}
-                          >
-                            <IconButton sx={{ marginLeft: 'auto' }}>
-                              <HelpOutline />
-                            </IconButton>
-                          </Tooltip>
-                        </Paper>
-                      ),
-                  )}
+                          <Typography>
+                            {VOCABS[vocab.toUpperCase()]?.name || ''}
+                          </Typography>
+                        </Link>
+                      </Box>
+                      <Tooltip
+                        title={VOCABS[vocab.toUpperCase()]?.org || ''}
+                        key={vocab + '-checkbox-and-label'}
+                      >
+                        <IconButton sx={{ marginLeft: 'auto' }}>
+                          <HelpOutline />
+                        </IconButton>
+                      </Tooltip>
+                    </Paper>
+                  ))}
                 </FormGroup>
                 <KeywordSearchAutocomplete
                   selectedVocabs={

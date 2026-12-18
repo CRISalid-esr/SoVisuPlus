@@ -1,5 +1,6 @@
 import { VOCABS } from '@/lib/services/Vocabs'
 import { getRuntimeEnv } from '@/utils/runtimeEnv'
+import { extractIdentifier, formatIdentifier } from '@/utils/vocabIri'
 
 export class Vocab {
   private readonly value: string
@@ -17,7 +18,12 @@ export class Vocab {
       typeof window === 'undefined'
         ? process.env.NEXT_PUBLIC_AVAILABLE_VOCABS
         : getRuntimeEnv().NEXT_PUBLIC_AVAILABLE_VOCABS
-    return env?.split(',').map((v) => v.toLowerCase()) || []
+    return (
+      env
+        ?.split(',')
+        .map((v) => v.toLowerCase())
+        .filter((v) => VOCABS[v.toUpperCase()]?.searchable) || []
+    )
   }
 
   public static has(name: string) {
@@ -60,21 +66,7 @@ export class Vocab {
 
   public static iriToIdentifier(iri: string, vocab: string) {
     if (this.has(vocab)) {
-      const iriPattern = VOCABS[vocab.toUpperCase()]?.iriPatterns.find(
-        (pattern) => pattern.test(iri),
-      )
-      if (iriPattern) {
-        const identifier = iri.match(iriPattern)?.groups?.identifier ?? ''
-        if (vocab.toUpperCase() == 'ELSST') {
-          return 'urn:ddi:int.cessda.elsst:' + identifier + ':6'
-        }
-        return identifier.replace(/\./g, ' - ')
-      } else {
-        const identifier = iri.match(RegExp('[A-Z0-9]+$'))
-        return identifier
-          ? identifier[identifier.length - 1].replace(/\./g, ' - ')
-          : ''
-      }
+      return formatIdentifier(extractIdentifier(iri, vocab), vocab)
     } else {
       return ''
     }

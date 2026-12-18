@@ -8,6 +8,7 @@ import { AuthorityOrganizationIdentifier } from '@/types/AuthorityOrganizationId
 import { Person } from '@/types/Person'
 import { PersonIdentifier } from '@/types/PersonIdentifier'
 import { Concept } from '@/types/Concept'
+import { LocRelator } from '@/types/LocRelator'
 import { validateDepositEligibility } from './validateDepositEligibility'
 
 const eligiblePerson = () =>
@@ -104,8 +105,37 @@ describe('validateDepositEligibility', () => {
     ).toEqual({ ok: false, reason: 'type_not_depositable' })
   })
 
+  it('rejects a person who is not a contributor', () => {
+    const outsider = new Person('p-out', false, null, 'Out', 'Out', 'Sider', [
+      new PersonIdentifier(PersonIdentifierType.hal_login, 'out'),
+      new PersonIdentifier(PersonIdentifierType.idhals, 'out-sider'),
+    ])
+    expect(validateDepositEligibility(makeArt(), outsider, 'ART')).toEqual({
+      ok: false,
+      reason: 'person_not_contributor',
+    })
+  })
+
+  it('rejects a contributor whose roles are outside the roles filter', () => {
+    expect(
+      validateDepositEligibility(makeArt(), eligiblePerson(), 'ART', {
+        contributorRolesFilter: ['author'],
+      }),
+    ).toEqual({ ok: false, reason: 'person_not_contributor' })
+  })
+
+  it('accepts a contributor holding a role of the roles filter', () => {
+    const doc = makeArt()
+    doc.contributions[0].roles = [LocRelator.AUTHOR]
+    expect(
+      validateDepositEligibility(doc, eligiblePerson(), 'ART', {
+        contributorRolesFilter: ['author'],
+      }),
+    ).toEqual({ ok: true })
+  })
+
   it('rejects when the person lacks HAL identifiers', () => {
-    const person = new Person('p-2', false, null, 'No', 'No', 'Hal', [
+    const person = new Person('p-1', false, null, 'No', 'No', 'Hal', [
       new PersonIdentifier(PersonIdentifierType.orcid, '0000-0001-7990-9804'),
     ])
     expect(validateDepositEligibility(makeArt(), person, 'ART')).toEqual({
@@ -115,7 +145,7 @@ describe('validateDepositEligibility', () => {
   })
 
   const idhalOnlyPerson = () =>
-    new Person('p-idhal', false, null, 'Id', 'Id', 'Hal', [
+    new Person('p-1', false, null, 'Id', 'Id', 'Hal', [
       new PersonIdentifier(PersonIdentifierType.idhals, 'id-hal-only'),
     ])
 
@@ -134,7 +164,7 @@ describe('validateDepositEligibility', () => {
   })
 
   it('still requires an idhal even when unauthenticated deposits are allowed', () => {
-    const noIdhal = new Person('p-3', false, null, 'No', 'No', 'Idhal', [
+    const noIdhal = new Person('p-1', false, null, 'No', 'No', 'Idhal', [
       new PersonIdentifier(PersonIdentifierType.hal_login, 'login-only'),
     ])
     expect(

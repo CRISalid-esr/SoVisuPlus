@@ -10,6 +10,7 @@ beforeAll(() => {
 /** Every reason the route can send, so a new one cannot be added without a message. */
 const REASONS = [
   'type_not_depositable',
+  'person_not_contributor',
   'missing_identifiers',
   'missing_publication_date',
   'missing_journal',
@@ -27,6 +28,7 @@ const REASONS = [
   'document_not_found',
   'missing_payload',
   'invalid_payload',
+  'terms_not_accepted',
   'internal_error',
 ]
 

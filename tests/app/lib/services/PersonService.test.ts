@@ -13,6 +13,7 @@ import {
 } from '@/types/PersonIdentifier'
 import { IdentifierConflictError } from '@/lib/daos/PersonDAO'
 import { ActionType, ActionTargetType } from '@/types/Action'
+import { ActionDAO } from '@/lib/daos/ActionDAO'
 
 describe('PersonService Integration Tests', () => {
   let personService: PersonService
@@ -391,6 +392,121 @@ describe('PersonService Integration Tests', () => {
     ).toBe(0)
   })
 
+  test('validateProfile validates the profile and its non-validated identifiers, with one UPDATE each', async () => {
+    const person = await prisma.person.create({
+      data: {
+        uid: 'person-validate-profile',
+        email: 'validate-profile@example.com',
+        firstName: 'Paul',
+        lastName: 'Martin',
+        normalizedName: 'paul martin',
+        external: false,
+        identifiers: {
+          create: [
+            { type: PersonIdentifierType.idref, value: '127220747' },
+            {
+              type: PersonIdentifierType.orcid,
+              value: '0000-0001-2345-6789',
+              validated: true,
+            },
+            // Authenticated through hal_login: already validated
+            { type: PersonIdentifierType.idhals, value: 'paul-martin' },
+            { type: PersonIdentifierType.hal_login, value: 'pmartin' },
+            // Not managed from the account page
+            { type: PersonIdentifierType.scopus, value: '57190000000' },
+          ],
+        },
+      },
+    })
+
+    expect(await personService.validateProfile(person.uid, 'validator-1')).toBe(
+      true,
+    )
+
+    const stored = await prisma.person.findUniqueOrThrow({
+      where: { id: person.id },
+      include: { identifiers: true },
+    })
+    expect(stored.validated).toBe(true)
+    expect(stored.validatedBy).toBe('validator-1')
+    expect(stored.validatedAt).not.toBeNull()
+    const validatedByType = Object.fromEntries(
+      stored.identifiers.map((identifier) => [
+        identifier.type,
+        identifier.validated,
+      ]),
+    )
+    expect(validatedByType).toMatchObject({
+      idref: true,
+      orcid: true,
+      idhals: false,
+      scopus: false,
+    })
+
+    const actions = await prisma.action.findMany({
+      where: { targetUid: person.uid, path: 'identifiers' },
+    })
+    expect(actions.map((action) => action.actionType)).toEqual([
+      ActionType.UPDATE,
+    ])
+    expect(actions[0].parameters).toEqual({
+      identifier: { type: 'idref', value: '127220747', authenticated: false },
+    })
+  })
+
+  test('validateProfile changes nothing when the profile already was validated', async () => {
+    const person = await prisma.person.create({
+      data: {
+        uid: 'person-validate-profile-done',
+        email: 'validate-profile-done@example.com',
+        firstName: 'Paul',
+        lastName: 'Martin',
+        normalizedName: 'paul martin',
+        external: false,
+        validated: true,
+        identifiers: {
+          create: { type: PersonIdentifierType.idref, value: '127220747' },
+        },
+      },
+    })
+
+    expect(await personService.validateProfile(person.uid, 'validator-1')).toBe(
+      false,
+    )
+
+    const identifier = await prisma.personIdentifier.findFirstOrThrow({
+      where: { personId: person.id },
+    })
+    expect(identifier.validated).toBe(false)
+    expect(
+      await prisma.action.count({ where: { targetUid: person.uid } }),
+    ).toBe(0)
+  })
+
+  test('validateProfile validates a profile without identifiers', async () => {
+    const person = await prisma.person.create({
+      data: {
+        uid: 'person-validate-profile-empty',
+        email: 'validate-profile-empty@example.com',
+        firstName: 'Paul',
+        lastName: 'Martin',
+        normalizedName: 'paul martin',
+        external: false,
+      },
+    })
+
+    expect(await personService.validateProfile(person.uid, 'validator-1')).toBe(
+      true,
+    )
+    expect(
+      (await prisma.person.findUniqueOrThrow({ where: { id: person.id } }))
+        .validated,
+    ).toBe(true)
+    expect(
+      await prisma.action.count({ where: { targetUid: person.uid } }),
+    ).toBe(0)
+  })
+
   test('addIdentifier rejects a second identifier of the same type (remove-before-add)', async () => {
     const person = await prisma.person.create({
       data: {
@@ -549,5 +665,154 @@ describe('PersonService Integration Tests', () => {
     await expect(
       personService.authenticateOrcidIdentifier(person.uid, identifier),
     ).rejects.toThrow(/Error authenticating ORCID identifier/i)
+  })
+
+  describe('identifier writes roll back when the action cannot be recorded', () => {
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    const createPerson = (
+      uid: string,
+      identifiers: { type: PersonIdentifierType; value: string }[] = [],
+    ) =>
+      prisma.person.create({
+        data: {
+          uid,
+          email: `${uid}@example.com`,
+          firstName: 'Atomic',
+          lastName: 'Test',
+          normalizedName: 'atomic test',
+          external: false,
+          identifiers: { create: identifiers },
+        },
+      })
+
+    const failActionCreation = () =>
+      jest
+        .spyOn(ActionDAO.prototype, 'createAction')
+        .mockRejectedValueOnce(new Error('action failure'))
+
+    const identifiersOf = (personId: number) =>
+      prisma.personIdentifier.findMany({
+        where: { personId },
+        select: { type: true, value: true, validated: true },
+        orderBy: { type: 'asc' },
+      })
+
+    test('addIdentifier', async () => {
+      const person = await createPerson('person-atomic-add')
+      failActionCreation()
+
+      await expect(
+        personService.addIdentifier(
+          person.uid,
+          new PersonIdentifier(PersonIdentifierType.idref, '127220747'),
+        ),
+      ).rejects.toThrow('Error adding identifier')
+
+      expect(await identifiersOf(person.id)).toEqual([])
+      expect(await prisma.action.count()).toBe(0)
+    })
+
+    test('authenticateOrcidIdentifier', async () => {
+      const person = await createPerson('person-atomic-orcid')
+      failActionCreation()
+
+      await expect(
+        personService.authenticateOrcidIdentifier(
+          person.uid,
+          new ORCIDIdentifier('0000-0001-2345-6789', {
+            accessToken: 'a',
+            refreshToken: 'r',
+            tokenType: 'bearer',
+            scope: ['/authenticate'],
+            obtainedAt: new Date('2026-01-01T00:00:00.000Z'),
+            expiresAt: new Date('2026-01-01T01:00:00.000Z'),
+          }),
+        ),
+      ).rejects.toThrow('Error authenticating ORCID identifier')
+
+      expect(await identifiersOf(person.id)).toEqual([])
+      expect(await prisma.orcidIdentifier.count()).toBe(0)
+      expect(await prisma.action.count()).toBe(0)
+    })
+
+    test('authenticateHalIdentifier', async () => {
+      const person = await createPerson('person-atomic-hal')
+      failActionCreation()
+
+      await expect(
+        personService.authenticateHalIdentifier(person.uid, {
+          halLogin: 'jdoe',
+          forms: { idhals: 'jane-doe', idhali: '12345' },
+        }),
+      ).rejects.toThrow('Error authenticating HAL identifier')
+
+      expect(await identifiersOf(person.id)).toEqual([])
+      expect(await prisma.action.count()).toBe(0)
+    })
+
+    test('validateIdentifier', async () => {
+      const person = await createPerson('person-atomic-validate', [
+        { type: PersonIdentifierType.idref, value: '127220747' },
+      ])
+      failActionCreation()
+
+      await expect(
+        personService.validateIdentifier(
+          person.uid,
+          PersonIdentifierType.idref,
+        ),
+      ).rejects.toThrow('Error validating identifier')
+
+      expect(await identifiersOf(person.id)).toEqual([
+        {
+          type: PersonIdentifierType.idref,
+          value: '127220747',
+          validated: false,
+        },
+      ])
+      expect(await prisma.action.count()).toBe(0)
+    })
+
+    test('validateProfile', async () => {
+      const person = await createPerson('person-atomic-profile', [
+        { type: PersonIdentifierType.idref, value: '127220747' },
+      ])
+      failActionCreation()
+
+      await expect(
+        personService.validateProfile(person.uid, null),
+      ).rejects.toThrow('Error validating profile')
+
+      const stored = await prisma.person.findUniqueOrThrow({
+        where: { id: person.id },
+      })
+      expect(stored.validated).toBe(false)
+      expect(stored.validatedAt).toBeNull()
+      expect(await identifiersOf(person.id)).toEqual([
+        {
+          type: PersonIdentifierType.idref,
+          value: '127220747',
+          validated: false,
+        },
+      ])
+      expect(await prisma.action.count()).toBe(0)
+    })
+
+    test('removeIdentifier', async () => {
+      const person = await createPerson('person-atomic-remove', [
+        { type: PersonIdentifierType.idref, value: '127220747' },
+      ])
+      failActionCreation()
+
+      await expect(
+        personService.removeIdentifier(person.uid, PersonIdentifierType.idref),
+      ).rejects.toThrow('Error removing identifier')
+
+      expect(await identifiersOf(person.id)).toHaveLength(1)
+      expect(await prisma.action.count()).toBe(0)
+    })
   })
 })

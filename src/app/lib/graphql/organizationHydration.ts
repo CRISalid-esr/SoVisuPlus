@@ -3,6 +3,7 @@ import { OrganizationUnit } from '@/types/OrganizationUnit'
 import { OrganizationUnitIdentifier } from '@/types/OrganizationUnitIdentifier'
 import { organizationIdentifierTypeFromString } from '@/types/OrganizationUnitIdentifier'
 import { Literal } from '@/types/Literal'
+import { safeWebsiteUrl } from '@/utils/safeWebsiteUrl'
 
 interface GraphLiteral {
   value: string
@@ -21,6 +22,7 @@ export interface GraphOrganizationUnitNode {
   generic_type?: string | null
   national_type?: string | null
   hal_collection?: string | null
+  website_address?: string[] | null
   types: string[]
   long_labels: GraphLiteral[]
   short_labels: GraphLiteral[]
@@ -120,6 +122,23 @@ export const halCollectionCodeFromUrl = (
 }
 
 /**
+ * Pick the website kept by SoVisu+ from the graph's address list:
+ * the first valid http(s) URL, credentials stripped.
+ * @returns the URL, or null when no address is usable
+ */
+export const websiteUrlFromGraph = (
+  addresses: string[] | null | undefined,
+): string | null => {
+  for (const address of addresses ?? []) {
+    const url = safeWebsiteUrl(address)
+    if (url) {
+      return url.href
+    }
+  }
+  return null
+}
+
+/**
  * Hydrate a graph node into a shallow OrganizationUnit (no relationships).
  * Returns null when the concrete category cannot be determined
  * (a unit node without mission label) — callers must skip the node.
@@ -182,5 +201,6 @@ export const hydrateOrganizationNode = (
     false,
     false,
     halCollectionCodeFromUrl(node.hal_collection),
+    websiteUrlFromGraph(node.website_address),
   )
 }

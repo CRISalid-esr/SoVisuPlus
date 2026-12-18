@@ -161,3 +161,63 @@ describe('Concept.getIdentifier', () => {
     expect(concept.getIdentifier()).toBe('')
   })
 })
+
+describe('Concept.displayIdentifier', () => {
+  it('formats the ACM identifier', () => {
+    const concept = new Concept(
+      'uid',
+      [],
+      [],
+      'https://dl.acm.org/10010583.10010633',
+    )
+    expect(concept.displayIdentifier()).toBe('10010583 - 10010633')
+  })
+
+  it('returns an empty string if uri is null', () => {
+    const concept = new Concept('uid', [], [], null)
+    expect(concept.displayIdentifier()).toBe('')
+  })
+})
+
+describe('Concept.getPageUrl', () => {
+  it('returns the description page url', () => {
+    const concept = new Concept(
+      'uid',
+      [],
+      [],
+      'http://vocab.getty.edu/aat/300046021',
+    )
+    expect(concept.getPageUrl()).toBe(
+      'https://www.getty.edu/research/vocabularies/aat/300046021',
+    )
+  })
+
+  it('falls back to the uri for an unknown vocabulary', () => {
+    const concept = new Concept('uid', [], [], 'http://example.com/vocab/xyz')
+    expect(concept.getPageUrl()).toBe('http://example.com/vocab/xyz')
+  })
+
+  it('returns null if uri is null', () => {
+    const concept = new Concept('uid', [], [], null)
+    expect(concept.getPageUrl()).toBeNull()
+  })
+})
+
+describe('Concept constructor', () => {
+  it('keeps the first preferred label of each language', () => {
+    const concept = new Concept(
+      'uid',
+      [
+        new Literal('Pref A', 'en'),
+        new Literal('Pref B', 'en'),
+        new Literal('Pref C', 'fr'),
+      ],
+      [new Literal('Alt A', 'en'), new Literal('Alt B', 'en')],
+    )
+    expect(concept.prefLabels.map((label) => label.value)).toEqual([
+      'Pref A',
+      'Pref C',
+    ])
+    expect(concept.altLabels).toHaveLength(2)
+  })
+})

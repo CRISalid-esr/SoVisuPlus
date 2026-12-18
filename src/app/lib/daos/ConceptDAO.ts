@@ -18,14 +18,14 @@ export class ConceptDAO extends AbstractDAO {
           where: { uid: concept.uid },
         })
 
-      const uniquePrefLabels = Array.from(
-        new Map(
-          concept.prefLabels.map((label) => [label.language, label]),
-        ).values(),
-      )
+      // Concept already keeps a single preferred label per language
+      const uniquePrefLabels = concept.prefLabels
       const uniqueAltLabels = Array.from(
         new Map(
-          concept.altLabels.map((label) => [label.language, label]),
+          concept.altLabels.map((label) => [
+            `${label.language}:${label.value}`,
+            label,
+          ]),
         ).values(),
       )
 

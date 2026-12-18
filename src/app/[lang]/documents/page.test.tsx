@@ -287,7 +287,10 @@ describe('DocumentsPage Component', () => {
         page: 1,
         pageSize: 10,
         searchTerm: '',
-        columnFilters: JSON.stringify([{ id: 'structures', value: [] }]),
+        columnFilters: JSON.stringify([
+          { id: 'structures', value: [] },
+          { id: 'concepts', value: [] },
+        ]),
         sorting: JSON.stringify([
           {
             id: 'date',
@@ -316,7 +319,11 @@ describe('DocumentsPage Component', () => {
         searchLang: 'en',
         columnFilters: JSON.stringify([
           { id: 'structures', value: [] },
-          { id: 'halStatus', value: ['outside_hal'] },
+          { id: 'concepts', value: [] },
+          {
+            id: 'halStatus',
+            value: ['in_moderation', 'action_required', 'outside_hal'],
+          },
         ]),
         contributorType: 'person',
         contributorUid: '',

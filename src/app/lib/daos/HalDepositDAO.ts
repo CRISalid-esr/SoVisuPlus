@@ -44,7 +44,7 @@ export interface DepositResultUpdate {
 }
 
 export class HalDepositDAO extends AbstractDAO {
-  /** Create a deposit in `pending` status (files are added separately, after disk write). */
+  /** Create a deposit in `pending` status (its files are added with addFiles). */
   async createDeposit(params: CreateHalDepositParams): Promise<HalDeposit> {
     const db = await this.prismaClient.halDeposit.create({
       data: {
@@ -80,11 +80,6 @@ export class HalDepositDAO extends AbstractDAO {
     return this.requireById(depositId)
   }
 
-  /** Cleanup helper when post-creation steps fail (orphan rows must not survive). */
-  async deleteDeposit(id: number): Promise<void> {
-    await this.prismaClient.halDeposit.delete({ where: { id } })
-  }
-
   async findById(id: number): Promise<HalDeposit | null> {
     const db = await this.prismaClient.halDeposit.findUnique({
       where: { id },
@@ -99,13 +94,13 @@ export class HalDepositDAO extends AbstractDAO {
     return deposit
   }
 
-  /** Latest deposit for a document (by updatedAt), regardless of which person triggered it. */
+  /** Latest deposit for a document (by createdAt), regardless of which person triggered it. */
   async findLatestByDocumentUid(
     documentUid: string,
   ): Promise<HalDeposit | null> {
     const db = await this.prismaClient.halDeposit.findFirst({
       where: { document: { uid: documentUid } },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: depositInclude,
     })
     return db ? HalDeposit.fromDb(db) : null

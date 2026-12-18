@@ -33,4 +33,18 @@ describe('VocabSearchService class test', () => {
       'fr,en',
     )
   })
+
+  it('VocabSearchService returns no result without calling the client when no vocab is searchable', async () => {
+    clientSuggest.mockClear()
+    const result = await service.suggest(
+      'strike',
+      ['mesh', 'idref'],
+      20,
+      0,
+      true,
+      'fr,en',
+    )
+    expect(clientSuggest).not.toHaveBeenCalled()
+    expect(result).toEqual({ total: 0, items: [] })
+  })
 })

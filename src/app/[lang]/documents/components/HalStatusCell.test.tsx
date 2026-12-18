@@ -2,7 +2,11 @@ import useStore from '@/stores/global_store'
 import { render, screen, act } from '@testing-library/react'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { HalSubmitType as DbHalSubmitType, OAStatus } from '@prisma/client'
+import {
+  HalDepositStatus,
+  HalSubmitType as DbHalSubmitType,
+  OAStatus,
+} from '@prisma/client'
 import { Document, DocumentType } from '@/types/Document'
 import { Literal } from '@/types/Literal'
 import { DocumentRecord } from '@/types/DocumentRecord'
@@ -84,6 +88,7 @@ const createDocument = (
   hasHalRecord: boolean,
   halCollectionCodes: string[] = [],
   halSubmitType: DbHalSubmitType | null = null,
+  halDepositStatus: HalDepositStatus | null = null,
 ) =>
   new Document(
     'doc1',
@@ -129,6 +134,12 @@ const createDocument = (
         undefined,
       ),
     ],
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    halDepositStatus,
   )
 
 beforeEach(() => {
@@ -320,8 +331,92 @@ describe('HalStatusCell Component', () => {
     )
   })
 
-  it("displays the in collection status when hal record in collection and document hasn't been updated", async () => {
-    jest.spyOn(Document.prototype, 'hasBeenUpdated').mockReturnValue(false)
+  it.each([
+    [HalDepositStatus.verify, HalStatusCellType.InModeration],
+    [HalDepositStatus.accept, HalStatusCellType.InModeration],
+    [HalDepositStatus.update, HalStatusCellType.ActionRequired],
+    [HalDepositStatus.error, HalStatusCellType.ActionRequired],
+  ])(
+    'displays the deposit status %s when the document has no hal record',
+    async (depositStatus, expectedType) => {
+      const document = createDocument(false, [], null, depositStatus)
+
+      render(
+        <I18nProvider i18n={i18n}>
+          <HalStatusCell row={{ original: document }} />
+        </I18nProvider>,
+      )
+
+      expect(mockedHalStatusCellBadge).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: expectedType,
+          halDepositStatus: depositStatus,
+          documentUid: 'doc1',
+        }),
+        undefined,
+      )
+    },
+  )
+
+  it.each([HalDepositStatus.pending, HalDepositStatus.running])(
+    'displays the outside Hal status when the latest deposit is %s',
+    async (depositStatus) => {
+      const document = createDocument(false, [], null, depositStatus)
+
+      render(
+        <I18nProvider i18n={i18n}>
+          <HalStatusCell row={{ original: document }} />
+        </I18nProvider>,
+      )
+
+      expect(mockedHalStatusCellBadge).toHaveBeenCalledWith(
+        expect.objectContaining({ type: HalStatusCellType.OutsideHal }),
+        undefined,
+      )
+    },
+  )
+
+  it('forwards the action rights to the badge', async () => {
+    const rights = { canDeposit: true, canEditIdentifiers: false }
+
+    render(
+      <I18nProvider i18n={i18n}>
+        <HalStatusCell
+          row={{ original: createDocument(false) }}
+          rights={rights}
+        />
+      </I18nProvider>,
+    )
+
+    expect(mockedHalStatusCellBadge).toHaveBeenCalledWith(
+      expect.objectContaining({ rights }),
+      undefined,
+    )
+  })
+
+  it('ignores the deposit status once the document has a hal record', async () => {
+    const document = createDocument(
+      true,
+      ['SOME_OTHER_CODE'],
+      'file',
+      HalDepositStatus.verify,
+    )
+
+    render(
+      <I18nProvider i18n={i18n}>
+        <HalStatusCell row={{ original: document }} />
+      </I18nProvider>,
+    )
+
+    expect(mockedHalStatusCellBadge).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: HalStatusCellType.OutOfCollection,
+      }),
+      undefined,
+    )
+  })
+
+  it('displays the in collection status when hal record in collection', async () => {
     const document = createDocument(
       true,
       [
@@ -340,20 +435,21 @@ describe('HalStatusCell Component', () => {
     expect(screen.getByTestId('AttachFileIcon')).toBeInTheDocument()
     expect(screen.queryByTestId('AttachFileOffIcon')).not.toBeInTheDocument()
     expect(
-      screen.getByText(i18n.t('documents_page_hal_status_in_hal')),
+      screen.getByText(
+        i18n.t('documents_page_hal_status_in_hal_in_collection'),
+      ),
     ).toBeInTheDocument()
     expect(mockedHalStatusCellBadge).toHaveBeenCalledWith(
       expect.objectContaining({
         type: HalStatusCellType.InCollection,
         halSubmitType: 'file',
         acronyms: ['ABC'],
-        halUrl: 'https://url-to-record-1/',
       }),
       undefined,
     )
   })
 
-  it("displays the not in sync with collection status if hal record isn't in collection", async () => {
+  it("displays the out of collection status if hal record isn't in collection", async () => {
     const document = createDocument(true, ['SOME_OTHER_CODE'], 'file')
 
     render(
@@ -365,23 +461,22 @@ describe('HalStatusCell Component', () => {
     expect(screen.getByTestId('AttachFileIcon')).toBeInTheDocument()
     expect(screen.queryByTestId('AttachFileOffIcon')).not.toBeInTheDocument()
     expect(
-      screen.getByText(i18n.t('documents_page_hal_status_in_hal')),
+      screen.getByText(
+        i18n.t('documents_page_hal_status_in_hal_out_of_collection'),
+      ),
     ).toBeInTheDocument()
     expect(mockedHalStatusCellBadge).toHaveBeenCalledWith(
       expect.objectContaining({
-        type: HalStatusCellType.NotInSyncWithCollection,
+        type: HalStatusCellType.OutOfCollection,
         acronyms: ['ABC', 'DEF'],
-        documentUid: 'doc1',
-        halUrl: 'https://url-to-record-1/',
-        isOutOfCollection: true,
-        hasBeenUpdated: false,
         halSubmitType: 'file',
       }),
       undefined,
     )
   })
 
-  it('displays the not in sync with collection status if document has been updated', async () => {
+  // Changes made in SoVisu+ will get their own badge once hasBeenUpdated is implemented
+  it('ignores SoVisu+ changes for now', async () => {
     jest.spyOn(Document.prototype, 'hasBeenUpdated').mockReturnValue(true)
     const document = createDocument(
       true,
@@ -398,21 +493,8 @@ describe('HalStatusCell Component', () => {
       </I18nProvider>,
     )
 
-    expect(screen.getByTestId('AttachFileIcon')).toBeInTheDocument()
-    expect(screen.queryByTestId('AttachFileOffIcon')).not.toBeInTheDocument()
-    expect(
-      screen.getByText(i18n.t('documents_page_hal_status_in_hal')),
-    ).toBeInTheDocument()
     expect(mockedHalStatusCellBadge).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: HalStatusCellType.NotInSyncWithCollection,
-        acronyms: ['ABC', 'DEF'],
-        documentUid: 'doc1',
-        halUrl: 'https://url-to-record-1/',
-        isOutOfCollection: false,
-        hasBeenUpdated: true,
-        halSubmitType: 'file',
-      }),
+      expect.objectContaining({ type: HalStatusCellType.InCollection }),
       undefined,
     )
   })
@@ -435,7 +517,9 @@ describe('HalStatusCell Component', () => {
 
     expect(screen.getByTestId('AttachFileOffIcon')).toBeInTheDocument()
     expect(
-      screen.getByText(i18n.t('documents_page_hal_status_in_hal')),
+      screen.getByText(
+        i18n.t('documents_page_hal_status_in_hal_in_collection'),
+      ),
     ).toBeInTheDocument()
   })
 })

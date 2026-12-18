@@ -28,11 +28,18 @@ const theme = createTheme({
 
 global.open = jest.fn()
 
-const renderComponent = (props: OutsideHalMissingIdCardProps) => {
+const renderComponent = (
+  props: Pick<OutsideHalMissingIdCardProps, 'onClose'> &
+    Partial<OutsideHalMissingIdCardProps>,
+) => {
+  const fullProps = {
+    ownPerspective: true,
+    ...props,
+  } as OutsideHalMissingIdCardProps
   render(
     <ThemeProvider theme={theme}>
       <I18nProvider i18n={i18n}>
-        <OutsideHalMissingIdCard {...props} />
+        <OutsideHalMissingIdCard {...fullProps} />
       </I18nProvider>
     </ThemeProvider>,
   )
@@ -48,7 +55,7 @@ afterEach(() => {
   jest.clearAllMocks()
 })
 
-describe('NotInSyncHalCollectionCard Component', () => {
+describe('OutsideHalMissingIdCard Component', () => {
   const mockClose = jest.fn()
 
   it('displays elements correctly', async () => {
@@ -98,5 +105,20 @@ describe('NotInSyncHalCollectionCard Component', () => {
       '_blank',
       'noopener,noreferrer',
     )
+  })
+
+  it('uses neutral texts on another perspective', () => {
+    renderComponent({ onClose: mockClose, ownPerspective: false })
+
+    expect(
+      screen.queryByText(
+        'documents_page_hal_status_badge_tooltip_card_missing_id_label_other',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        'documents_page_hal_status_badge_missing_id_tooltip_card_add_id_button_other',
+      ),
+    ).toBeInTheDocument()
   })
 })

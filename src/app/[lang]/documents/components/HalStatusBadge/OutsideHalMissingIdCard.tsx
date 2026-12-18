@@ -16,7 +16,6 @@ import {
   Typography,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { Close } from '@mui/icons-material'
 import { getRuntimeEnv } from '@/utils/runtimeEnv'
@@ -24,9 +23,14 @@ import { usePathname, useRouter } from 'next/navigation'
 
 export type OutsideHalMissingIdCardProps = {
   onClose: () => void
+  // Texts address the user only on their own perspective
+  ownPerspective: boolean
 }
 
-const OutsideHalMissingIdCard = ({ onClose }: OutsideHalMissingIdCardProps) => {
+const OutsideHalMissingIdCard = ({
+  onClose,
+  ownPerspective,
+}: OutsideHalMissingIdCardProps) => {
   const theme = useTheme()
   const router = useRouter()
   const pathname = usePathname()
@@ -85,16 +89,18 @@ const OutsideHalMissingIdCard = ({ onClose }: OutsideHalMissingIdCardProps) => {
             >{t`documents_page_hal_status_badge_missing_id_hal_tooltip_card_info_box_header`}</AlertTitle>
           </Alert>
           <Typography sx={{ fontSize: '12px', wordBreak: 'break-word' }}>
-            {t`documents_page_hal_status_badge_tooltip_card_missing_id_label`}
+            {ownPerspective
+              ? t`documents_page_hal_status_badge_tooltip_card_missing_id_label`
+              : t`documents_page_hal_status_badge_tooltip_card_missing_id_label_other`}
           </Typography>
           <Button
             variant={'contained'}
             sx={{ fontSize: '12px', wordBreak: 'break-word' }}
             onClick={() => router.push(`/${lang}/account`)}
           >
-            <Trans>
-              documents_page_hal_status_badge_missing_id_tooltip_card_add_id_button
-            </Trans>
+            {ownPerspective
+              ? t`documents_page_hal_status_badge_missing_id_tooltip_card_add_id_button`
+              : t`documents_page_hal_status_badge_missing_id_tooltip_card_add_id_button_other`}
           </Button>
           <Typography
             sx={{ fontSize: '12px', wordBreak: 'break-word', gap: 1 }}

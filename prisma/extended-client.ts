@@ -94,6 +94,15 @@ export type ConceptWithRelations = Concept & {
   labels: ConceptLabelWithRelations[]
 }
 
+/** Latest HAL deposit of a document, by creation date (publications list query). */
+export const documentLatestHalDepositInclude = {
+  deposits: {
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: 1,
+    select: { status: true },
+  },
+} satisfies Prisma.DocumentInclude
+
 export type DocumentWithRelations = Document & {
   titles: DocumentTitle[]
   abstracts: DocumentAbstract[]
@@ -102,6 +111,10 @@ export type DocumentWithRelations = Document & {
   records: DocumentRecordWithRelations[]
   journal: JournalWithRelations | null
   state: DocumentState
+  // present only when the query includes documentLatestHalDepositInclude
+  deposits?: Prisma.DocumentGetPayload<{
+    include: typeof documentLatestHalDepositInclude
+  }>['deposits']
 }
 
 export type HalDepositWithRelations = HalDeposit & {

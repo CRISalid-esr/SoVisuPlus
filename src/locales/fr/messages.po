@@ -125,6 +125,11 @@ msgid "documents_page_refresh_list_alert_other_perspective"
 msgstr "La liste des publications de {name} a changé"
 
 #. js-lingui-explicit-id
+#: src/app/[lang]/documents/page.tsx:302
+msgid "documents_page_concept_filter_chip_label"
+msgstr "Mot-clé : {name}"
+
+#. js-lingui-explicit-id
 #: src/app/[lang]/documents/page.tsx:230
 msgid "documents_page_synchronize_button"
 msgstr "Mettre à jour les publications"
@@ -150,12 +155,12 @@ msgid "documents_merge_dialog_box_merge_button"
 msgstr "Confirmer la fusion ({nbDocs})"
 
 #. js-lingui-explicit-id
-#: src/app/[lang]/documents/[uid]/page.tsx:204
+#: src/app/[lang]/documents/[uid]/page.tsx:203
 msgid "documents_page_refresh_document_alert"
 msgstr "Les informations relatives à cette publication ont changé"
 
 #. js-lingui-explicit-id
-#: src/app/[lang]/documents/[uid]/page.tsx:227
+#: src/app/[lang]/documents/[uid]/page.tsx:226
 msgid "document_details_page_frozen_notice"
 msgstr "Ce document est en cours de mise à jour et ne peut pas être modifié pour le moment."
 
@@ -720,18 +725,6 @@ msgstr "{nbRemainingDocs, plural, one {{nbRemainingDocs} publication en collabor
 msgid "{nbUnits, plural, zero {profile_affiliations_unit_label} one {profile_affiliations_unit_label} other {profile_affiliations_units_label}}"
 msgstr "{nbUnits, plural, zero {Unité de recherche} one {Unité de recherche} other {Unités de recherche}}"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/InHalCollectionCard.tsx:97
-msgid "{numberOfAcronyms, plural, one {{halSubmitTypeStr} documents_page_hal_status_badge_in_hal_collection_tooltip_card_file_collection_label {formattedAcronyms}} other {{halSubmitTypeStr} documents_page_hal_status_badge_in_hal_collection_tooltip_card_file_collections_label {formattedAcronyms}}}"
-msgstr "{numberOfAcronyms, plural, one {{halSubmitTypeStr} déposé(e) dans la collection HAL du {formattedAcronyms}} other {{halSubmitTypeStr} déposé(e) dans les collections HAL de {formattedAcronyms}}}"
-
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:147
-msgid "{numberOfAcronyms, plural, one {{halSubmitTypeStr} documents_page_hal_status_badge_outside_collection_tooltip_card_info_box_message {formattedAcronyms}} other {{halSubmitTypeStr} documents_page_hal_status_badge_outside_collections_tooltip_card_info_box_message {formattedAcronyms}}}"
-msgstr "{numberOfAcronyms, plural, one {{halSubmitTypeStr} absent(e) de la collection HAL du {formattedAcronyms}. Si vous étiez déjà au {formattedAcronyms} au moment de la publication de ce document, vérifiez l\\u0027} other {{halSubmitTypeStr} absent(e) des collections HAL de {formattedAcronyms} . Si vous étiez déjà dans une de ces organisations au moment de la publication de ce document, vérifiez l\\u0027}}"
-
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:140
-msgid "{numberOfAcronyms, plural, one {documents_page_hal_status_badge_outside_collection_tooltip_card_info_box_header} other {documents_page_hal_status_badge_outside_collections_tooltip_card_info_box_header}}"
-msgstr "{numberOfAcronyms, plural, one {Absent de la collection} other {Absent des collections}}"
-
 #. js-lingui-explicit-id
 #. placeholder {0}: journal.issnL
 #: src/app/[lang]/documents/[uid]/components/BibliographicInformation/Journal.tsx:72
@@ -1040,23 +1033,23 @@ msgstr "Max. occurrences / an"
 msgid "dashboard_page_wordstream_validate_button_label"
 msgstr "Mettre à jour"
 
-#: src/app/[lang]/documents/[uid]/page.tsx:140
+#: src/app/[lang]/documents/[uid]/page.tsx:133
 msgid "document_details_add_in_hal_tab"
 msgstr "Déposer dans HAL"
 
-#: src/app/[lang]/documents/[uid]/page.tsx:61
+#: src/app/[lang]/documents/[uid]/page.tsx:62
 msgid "document_details_authors_tab"
 msgstr "Auteurs"
 
-#: src/app/[lang]/documents/[uid]/page.tsx:41
+#: src/app/[lang]/documents/[uid]/page.tsx:42
 msgid "document_details_bibliographic_information_tab"
 msgstr "Informations bibliographiques"
 
-#: src/app/[lang]/documents/[uid]/page.tsx:51
+#: src/app/[lang]/documents/[uid]/page.tsx:52
 msgid "document_details_domains_tab"
 msgstr "Domaines"
 
-#: src/app/[lang]/documents/[uid]/page.tsx:46
+#: src/app/[lang]/documents/[uid]/page.tsx:47
 msgid "document_details_keywords_tab"
 msgstr "Mots-clés"
 
@@ -1213,11 +1206,11 @@ msgstr "Cette rubrique vous permettra de mettre à jour cette publication dans H
 msgid "document_details_page_update_in_hal_tab_wip_title"
 msgstr "Mettre à jour dans HAL : implémentation en cours"
 
-#: src/app/[lang]/documents/[uid]/page.tsx:56
+#: src/app/[lang]/documents/[uid]/page.tsx:57
 msgid "document_details_sources_tab"
 msgstr "Sources"
 
-#: src/app/[lang]/documents/[uid]/page.tsx:79
+#: src/app/[lang]/documents/[uid]/page.tsx:80
 msgid "document_details_update_in_hal_tab"
 msgstr "Mettre à jour dans HAL"
 
@@ -1483,7 +1476,7 @@ msgstr "Auteur(s) inconnu(s)"
 msgid "documents_merge_dialog_box_title"
 msgstr "Fusionner les publications"
 
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:1029
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:1116
 msgid "documents_page_action_column_details"
 msgstr "Détails"
 
@@ -1520,7 +1513,7 @@ msgid "documents_page_conference_article_icon_label"
 msgstr "Article de conférence"
 
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:197
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:732
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:818
 msgid "documents_page_contributors_column"
 msgstr "Auteurs"
 
@@ -1528,99 +1521,136 @@ msgstr "Auteurs"
 msgid "documents_page_document_icon_label"
 msgstr "Document"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:85
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:89
 msgid "documents_page_hal_status_badge_missing_id_hal_tooltip_card_info_box_header"
 msgstr "Identifiant IdHAL manquant"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:95
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:102
 msgid "documents_page_hal_status_badge_missing_id_tooltip_card_add_id_button"
 msgstr "Saisir mon IdHAL dans Mon Compte"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:105
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:103
+msgid "documents_page_hal_status_badge_missing_id_tooltip_card_add_id_button_other"
+msgstr "Saisir l'IdHAL dans le compte"
+
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:120
 msgid "documents_page_hal_status_badge_not_in_hal_tooltip_card_download_button"
 msgstr "Déposer la publication dans HAL"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:94
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:104
 msgid "documents_page_hal_status_badge_not_in_hal_tooltip_card_info_box_header"
 msgstr "Publication absente de votre HAL"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:167
-msgid "documents_page_hal_status_badge_not_in_sync_with_hal_tooltip_card_info_box_header"
-msgstr "Mise à jour disponible"
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:105
+msgid "documents_page_hal_status_badge_not_in_hal_tooltip_card_info_box_header_other"
+msgstr "Publication absente de HAL"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:168
-msgid "documents_page_hal_status_badge_not_in_sync_with_hal_tooltip_card_info_box_message"
-msgstr "Des différences ont été détectées entre SoVisu+ et HAL."
-
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:176
-msgid "documents_page_hal_status_badge_not_in_sync_with_hal_tooltip_card_update_button"
-msgstr "Mettre à jour sur HAL"
-
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:194
-msgid "documents_page_hal_status_badge_outside_collection_tooltip_card_info_box_link"
-msgstr "affiliation"
-
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:146
-msgid "documents_page_hal_status_badge_no_collection_tooltip_card_info_box_header"
-msgstr "Absent des collections"
-
-#. js-lingui-explicit-id
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:148
-msgid "documents_page_hal_status_badge_no_collection_tooltip_card_info_box_message"
-msgstr "{halSubmitType, select, file {Le fichier} notice {La notice} annex {L'annexe} other {Le document}} ne figure dans aucune des collections de vos organismes de rattachement."
-
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:152
-msgid "documents_page_hal_status_badge_no_collection_tooltip_card_info_box_check"
-msgstr "Si vous pensez que c'est une erreur, vérifiez les"
-
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:160
-msgid "documents_page_hal_status_badge_no_collection_tooltip_card_info_box_link"
-msgstr "affiliations"
-
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:102
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:108
 msgid "documents_page_hal_status_badge_tooltip_card_missing_id_create_id_label"
 msgstr "Pas encore d'IdHAL ? "
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:109
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:115
 msgid "documents_page_hal_status_badge_tooltip_card_missing_id_create_id_link"
 msgstr "Créer un IdHAL"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:88
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:93
 msgid "documents_page_hal_status_badge_tooltip_card_missing_id_label"
 msgstr "Votre IdHAL n'est pas renseigné dans votre profil SoVisu+. Sans lui, nous ne pouvons pas synchroniser vos publications."
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:112
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:94
+msgid "documents_page_hal_status_badge_tooltip_card_missing_id_label_other"
+msgstr "L'IdHAL n'est pas renseigné dans le profil SoVisu+. Sans lui, les publications ne peuvent pas être synchronisées."
+
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:130
 msgid "documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_label"
 msgstr "Un doute ? Vérifiez votre "
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:117
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:131
+msgid "documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_label_other"
+msgstr "Un doute ? Vérifiez"
+
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:138
 msgid "documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_link"
 msgstr "IdHAL dans Mon Compte"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:97
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:139
+msgid "documents_page_hal_status_badge_tooltip_card_not_in_hal_go_to_profile_link_other"
+msgstr "l'IdHAL dans le compte"
+
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:110
 msgid "documents_page_hal_status_badge_tooltip_card_not_in_hal_label"
 msgstr "Votre IdHAL est bien configuré, mais cette publication n'a pas été détectée sur votre profil HAL."
 
-#: src/app/[lang]/documents/components/HalStatusBadge/InHalCollectionCard.tsx:111
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:190
-msgid "documents_page_hal_status_badge_tooltip_card_see_file"
-msgstr "Voir le document sur HAL"
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:111
+msgid "documents_page_hal_status_badge_tooltip_card_not_in_hal_label_other"
+msgstr "L'IdHAL est bien configuré, mais cette publication n'a pas été détectée sur le profil HAL."
 
-#: src/app/[lang]/documents/components/HalStatusBadge/InHalCollectionCard.tsx:84
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:113
-#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:202
-#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:242
-msgid "documents_page_hal_status_in_hal"
-msgstr "Dans HAL"
+#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:231
+msgid "documents_page_hal_status_action_required"
+msgstr "Action à réaliser"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:73
-#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:64
-#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:126
+#: src/app/[lang]/documents/components/HalStatusBadge/HalDepositInProgressCard.tsx:99
+msgid "documents_page_hal_status_badge_deposit_tooltip_card_see_deposit_button"
+msgstr "Voir le suivi du dépôt"
+
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/components/HalStatusBadge/HalStatusHint.tsx:27
+msgid "documents_page_hal_status_hint_action_required"
+msgstr "Le modérateur HAL demande des modifications sur ce dépôt"
+
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/components/HalStatusBadge/HalStatusHint.tsx:29
+msgid "documents_page_hal_status_hint_deposit_error"
+msgstr "Le dépôt sur HAL a échoué"
+
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/components/HalStatusBadge/HalStatusHint.tsx:48
+msgid "documents_page_hal_status_hint_in_collection"
+msgstr "Cette publication est {halSubmitType, select, notice {une notice déposée} file {un fichier déposé} annex {une annexe déposée} other {déposée}} sur HAL dans {count, plural, one {la collection du {acronyms}} other {les collections de {acronyms}}}"
+
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/components/HalStatusBadge/HalStatusHint.tsx:25
+msgid "documents_page_hal_status_hint_in_moderation"
+msgstr "Le dépôt sur HAL est actuellement en modération"
+
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/components/HalStatusBadge/HalStatusHint.tsx:53
+msgid "documents_page_hal_status_hint_out_of_collection"
+msgstr "Cette publication est {halSubmitType, select, notice {une notice déposée} file {un fichier déposé} annex {une annexe déposée} other {déposée}} sur HAL mais en dehors {count, plural, one {de la collection du {acronyms}} other {des collections de {acronyms}}}"
+
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/components/HalStatusBadge/HalStatusHint.tsx:23
+msgid "documents_page_hal_status_hint_outside_hal"
+msgstr "Cette publication n'est pas encore présente sur HAL"
+
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/components/HalStatusBadge/HalStatusHint.tsx:40
+msgid "documents_page_hal_status_hint_unknown_collection"
+msgstr "Cette publication est {halSubmitType, select, notice {une notice déposée} file {un fichier déposé} annex {une annexe déposée} other {déposée}} sur HAL mais dont la collection est inconnue"
+
 #: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:159
+msgid "documents_page_hal_status_in_hal_in_collection"
+msgstr "Dans une collection"
+
+#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:163
+msgid "documents_page_hal_status_in_hal_out_of_collection"
+msgstr "Hors collection"
+
+#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:162
+msgid "documents_page_hal_status_in_hal_out_of_collection_filter"
+msgstr "Dans HAL (hors collection)"
+
+#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:207
+msgid "documents_page_hal_status_in_moderation"
+msgstr "En modération"
+
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard.tsx:83
+#: src/app/[lang]/documents/components/HalStatusBadge/OutsideHalMissingIdCard.tsx:68
+#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:158
 msgid "documents_page_hal_status_outside_hal"
 msgstr "Hors HAL"
 
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:808
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:894
 msgid "documents_page_halStatus_column"
 msgstr "Statut HAL"
 
@@ -1640,7 +1670,7 @@ msgstr "Publications"
 msgid "documents_page_main_title_first_person"
 msgstr "Mes publications"
 
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:1001
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:1088
 msgid "documents_page_merge_selected_documents_button"
 msgstr "Fusionner les documents sélectionnés"
 
@@ -1648,7 +1678,7 @@ msgstr "Fusionner les documents sélectionnés"
 msgid "documents_page_monograph_icon_label"
 msgstr "Monographie"
 
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:825
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:911
 msgid "documents_page_oaStatus_column"
 msgstr "Statut Open Access"
 
@@ -1665,23 +1695,23 @@ msgid "documents_page_proceedings_icon_label"
 msgstr "Actes"
 
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:216
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:752
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:838
 msgid "documents_page_publication_date_column"
 msgstr "Date de publication"
 
 #: src/app/[lang]/documents/[uid]/components/BibliographicInformation/PublicationDate.tsx:166
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:232
 #: src/app/[lang]/documents/components/MergeDialogDocument.tsx:61
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:756
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:842
 msgid "documents_page_publication_date_column_no_date_available"
 msgstr "Aucune date"
 
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:273
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:788
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:874
 msgid "documents_page_publishedIn_column"
 msgstr "Paru dans"
 
-#: src/app/[lang]/documents/[uid]/page.tsx:215
+#: src/app/[lang]/documents/[uid]/page.tsx:214
 msgid "documents_page_refresh_document"
 msgstr "Mettre à jour l'affichage"
 
@@ -1694,7 +1724,7 @@ msgid "documents_page_scholarly_publication_icon_label"
 msgstr "Publication scientifique"
 
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:291
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:848
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:934
 msgid "documents_page_source_column"
 msgstr "Sources"
 
@@ -1738,12 +1768,12 @@ msgid "documents_page_synchronize_modal_title"
 msgstr "Sources à synchroniser"
 
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:155
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:664
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:750
 msgid "documents_page_title_column"
 msgstr "Titre"
 
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:112
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:644
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:730
 msgid "documents_page_type_column"
 msgstr "Type"
 
@@ -1826,6 +1856,11 @@ msgstr "Retour"
 msgid "hal_deposit_button_confirm"
 msgstr "Confirmer le dépôt"
 
+#. js-lingui-explicit-id
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:709
+msgid "hal_deposit_terms_of_use_acceptance"
+msgstr "Je certifie avoir pris connaissance et accepter les <0>conditions générales d'utilisation de HAL</0>."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:993
 msgid "hal_deposit_button_review"
 msgstr "Vérifier"
@@ -1858,6 +1893,10 @@ msgstr "Un fichier joint n'est pas parvenu au serveur. Veuillez le retirer, le j
 msgid "hal_deposit_error_forbidden"
 msgstr "Vous n'êtes pas autorisé à effectuer un dépôt pour cette personne."
 
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:96
+msgid "hal_deposit_error_terms_not_accepted"
+msgstr "Vous devez accepter les conditions générales d'utilisation de HAL pour effectuer le dépôt."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:94
 msgid "hal_deposit_error_internal"
 msgstr "Le dépôt n'a pas pu être créé en raison d'une erreur inattendue du serveur. Veuillez réessayer et signaler le problème s'il persiste."
@@ -1886,6 +1925,10 @@ msgstr "Un seul fichier peut être marqué comme fichier principal. Veuillez dé
 msgid "hal_deposit_error_not_authenticated"
 msgstr "Votre session a expiré. Veuillez vous reconnecter puis réessayer le dépôt."
 
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:57
+msgid "hal_deposit_error_person_not_contributor"
+msgstr "La personne choisie n'est pas un contributeur de cette publication."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:87
 msgid "hal_deposit_error_person_not_found"
 msgstr "La personne pour laquelle ce dépôt est effectué est introuvable."
@@ -1912,7 +1955,7 @@ msgstr "Ville du congrès"
 msgid "hal_deposit_field_conference_country"
 msgstr "Pays du congrès"
 
-#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:516
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:515
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:840
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:23
 msgid "hal_deposit_field_conference_start_date"
@@ -2004,6 +2047,11 @@ msgstr "Langue"
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:617
 msgid "hal_deposit_field_license"
 msgstr "Licence"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:542
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:48
+msgid "hal_deposit_field_on_behalf_of"
+msgstr "Au nom de"
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:1078
 msgid "hal_deposit_field_publication_date"
@@ -2137,6 +2185,14 @@ msgstr "Un identifiant HAL (idHAL) est nécessaire pour effectuer un dépôt. Po
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositSubmitError.ts:61
 msgid "hal_deposit_gate_no_journal"
 msgstr "Cet article n'a pas de revue. Veuillez en ajouter une avant le dépôt."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:311
+msgid "hal_deposit_gate_not_contributor"
+msgstr "Vous ne faites pas partie des contributeurs de cette publication : le dépôt ne peut pas être réalisé en votre nom."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:313
+msgid "hal_deposit_gate_not_contributor_other"
+msgstr "Cette personne ne fait pas partie des contributeurs de cette publication : le dépôt ne peut pas être réalisé en son nom."
 
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/halDepositOptions.ts:34
 msgid "hal_deposit_lang_de"
@@ -2320,6 +2376,22 @@ msgstr "Remplacé"
 msgid "hal_deposit_status_submitted_on"
 msgstr "Déposé le"
 
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:27
+msgid "hal_deposit_structure_blocker_missing_hal_login"
+msgstr "Ce contributeur ne s'est pas encore authentifié auprès de HAL et vous n'avez pas les droits suffisants pour réaliser un dépôt sans son login"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:30
+msgid "hal_deposit_structure_blocker_missing_idhal"
+msgstr "Ajout d'un idHAL nécessaire"
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:276
+msgid "hal_deposit_structure_no_eligible_contributor"
+msgstr "Aucun contributeur de cette publication ne fait partie de votre périmètre de dépôt. Le dépôt dans HAL doit être réalisé au nom d'un contributeur. Contactez le support pour obtenir les droits nécessaires à cette action."
+
+#: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/OnBehalfOfField.tsx:79
+msgid "hal_deposit_structure_no_selectable_contributor"
+msgstr "Aucun de ces contributeurs ne remplit encore les conditions du dépôt. Effectuez les actions indiquées pour pouvoir les sélectionner."
+
 #: src/app/[lang]/documents/[uid]/components/HAL/HalDeposit/HalDeposit.tsx:884
 msgid "hal_deposit_supervisor_none"
 msgstr "Aucun contributeur n'a le rôle requis pour ce champ. Veuillez ajouter ou désigner un contributeur avec le rôle approprié dans l'onglet Auteurs."
@@ -2408,18 +2480,6 @@ msgstr "Auteur HAL"
 msgid "hal_info_box_used_by_another_person"
 msgstr "Cet idHAL est déjà associé à une autre personne : il ne peut pas être ajouté."
 
-#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:14
-msgid "hal_submit_type_annex"
-msgstr "Annexe"
-
-#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:16
-msgid "hal_submit_type_file"
-msgstr "Fichier"
-
-#: src/app/[lang]/documents/components/HalStatusCellBadge.tsx:18
-msgid "hal_submit_type_notice"
-msgstr "Notice"
-
 #: src/app/[lang]/account/components/myProfile/components/identifiers/ValidateIdentifierButton.tsx:75
 msgid "identifier_dialog_cancel_button"
 msgstr ""
@@ -2467,6 +2527,34 @@ msgstr "Identifiant validé"
 #: src/app/[lang]/account/components/myProfile/components/identifiers/ValidatedBadge.tsx:9
 msgid "identifier_validated_tooltip"
 msgstr "Validé"
+
+#: src/app/[lang]/account/components/profileValidation/ValidateProfileButton.tsx
+msgid "profile_validate_button"
+msgstr "Valider le profil"
+
+#: src/app/[lang]/account/components/profileValidation/ValidateProfileButton.tsx
+msgid "profile_validate_dialog_title"
+msgstr "Valider ce profil ?"
+
+#: src/app/[lang]/account/components/profileValidation/ValidateProfileButton.tsx
+msgid "profile_validate_dialog_text"
+msgstr "Le profil sera marqué comme vérifié et ses identifiants IdRef, ORCID et IdHAL seront validés. Cette action ne peut pas être annulée."
+
+#: src/app/[lang]/account/components/profileValidation/ValidateProfileButton.tsx
+msgid "profile_validate_dialog_confirm"
+msgstr "Valider"
+
+#: src/app/[lang]/account/components/profileValidation/ValidateProfileButton.tsx
+msgid "profile_validate_failure"
+msgstr "Échec de la validation du profil"
+
+#: src/app/[lang]/account/components/profileValidation/ValidateProfileButton.tsx
+msgid "profile_validate_success"
+msgstr "Profil validé"
+
+#: src/app/[lang]/account/components/profileValidation/ProfileValidatedBadge.tsx
+msgid "profile_validated_tooltip"
+msgstr "Profil validé"
 
 #: src/app/[lang]/account/components/myProfile/components/identifiers/IdrefControl.tsx:228
 msgid "idref_control_add_button"
@@ -2572,8 +2660,7 @@ msgstr "Anglais"
 msgid "language_fr"
 msgstr "Français"
 
-#: src/app/[lang]/documents/components/HalStatusBadge/InHalCollectionCard.tsx:40
-#: src/app/[lang]/documents/components/HalStatusBadge/NotInSyncHalCollectionCard.tsx:54
+#: src/app/[lang]/documents/components/HalStatusBadge/HalStatusHint.tsx:35
 msgid "list_conjunction_and"
 msgstr "et"
 
@@ -2605,7 +2692,7 @@ msgstr "Mon profil"
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:150
 #: src/app/[lang]/documents/[uid]/hooks/useSourcesTable.tsx:170
 #: src/app/[lang]/documents/components/MergeDialogDocument.tsx:57
-#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:685
+#: src/app/[lang]/documents/hooks/usePublicationsTable.tsx:771
 msgid "no_title_available"
 msgstr "aucun titre disponible"
 
@@ -2676,6 +2763,10 @@ msgstr "Établissement public à caractère scientifique et technologique (EPST)
 #: src/app/[lang]/components/organizationTypeLabels.ts:22
 msgid "organization_national_type_fac"
 msgstr "Faculté"
+
+#: src/app/[lang]/components/organizationTypeLabels.ts:23
+msgid "organization_national_type_fdr"
+msgstr "Fédération de recherche (FDR)"
 
 #: src/app/[lang]/components/organizationTypeLabels.ts:15
 msgid "organization_national_type_ge"
@@ -2817,6 +2908,10 @@ msgstr "Emploi"
 #: src/app/[lang]/research-structures/components/StructureMembersTable.tsx:237
 msgid "research_structures_members_publications_tooltip"
 msgstr "Voir les publications de cette personne"
+
+#: src/app/[lang]/research-structures/components/StructureMembersTable.tsx
+msgid "research_structures_members_switch_not_validated"
+msgstr "Non validés"
 
 #: src/app/[lang]/research-structures/components/StructureMembersTable.tsx:359
 msgid "research_structures_members_switch_present"
@@ -3206,6 +3301,10 @@ msgstr "Tri par ordre alphabétique"
 #: src/app/[lang]/components/alphabeticalSortColumn.tsx:21
 msgid "table_sort_alphabetical_desc"
 msgstr "Tri par ordre alphabétique inversé"
+
+#: src/app/[lang]/components/sortPriorityColumn.tsx
+msgid "table_sort_priority"
+msgstr "priorité"
 
 #: src/app/[lang]/components/alphabeticalSortColumn.tsx:22
 msgid "table_sorted_alphabetical_asc"

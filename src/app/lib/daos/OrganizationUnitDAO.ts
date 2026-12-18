@@ -10,7 +10,7 @@ import {
 import { OrganizationUnit } from '@/types/OrganizationUnit'
 import { organizationIdentifierTypeFromString } from '@/types/OrganizationUnitIdentifier'
 import { OrganizationGroup } from '@/types/IAgent'
-import { AbstractDAO } from '@/lib/daos/AbstractDAO'
+import { AbstractDAO, runBatch } from '@/lib/daos/AbstractDAO'
 import slugify from 'slugify'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library'
 import {
@@ -84,6 +84,7 @@ export class OrganizationUnitDAO extends AbstractDAO {
             localTypes:
               organizationUnit.localTypes as unknown as Prisma.InputJsonValue,
             halCollection: organizationUnit.halCollection,
+            websiteUrl: organizationUnit.websiteUrl,
             slug: uniqueSlug,
           }
           const dbOrganizationUnit =
@@ -109,7 +110,8 @@ export class OrganizationUnitDAO extends AbstractDAO {
           if (
             error instanceof PrismaClientKnownRequestError &&
             error.code === 'P2002' && // Unique constraint violation
-            baseSlug
+            baseSlug &&
+            !this.inTransaction
           ) {
             console.error(
               `Slug collision detected for '${uniqueSlug}', retrying...`,
@@ -442,17 +444,17 @@ export class OrganizationUnitDAO extends AbstractDAO {
     units: { uid: string; hidden: boolean }[]
     relations: { childUid: string; parentUid: string }[]
   }> {
-    const [units, relations] = await Promise.all([
-      this.prismaClient.organizationUnit.findMany({
-        select: { uid: true, hidden: true },
-      }),
-      this.prismaClient.organizationRelationship.findMany({
+    const units = await this.prismaClient.organizationUnit.findMany({
+      select: { uid: true, hidden: true },
+    })
+    const relations = await this.prismaClient.organizationRelationship.findMany(
+      {
         select: {
           child: { select: { uid: true } },
           parent: { select: { uid: true } },
         },
-      }),
-    ])
+      },
+    )
     return {
       units,
       relations: relations.map((relation) => ({
@@ -467,7 +469,7 @@ export class OrganizationUnitDAO extends AbstractDAO {
    * `hiddenUids` carry `hiddenEffective`, every other one does not.
    */
   public async applyEffectiveHidden(hiddenUids: string[]): Promise<void> {
-    await this.prismaClient.$transaction([
+    await runBatch(this.prismaClient, [
       this.prismaClient.organizationUnit.updateMany({
         where: { uid: { in: hiddenUids }, hiddenEffective: false },
         data: { hiddenEffective: true },
