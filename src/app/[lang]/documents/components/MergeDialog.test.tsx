@@ -1,5 +1,5 @@
 import MergeDialog from '@/app/[lang]/documents/components/MergeDialog'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { i18n } from '@lingui/core'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { I18nProvider } from '@lingui/react'

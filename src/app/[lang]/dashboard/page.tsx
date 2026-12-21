@@ -26,7 +26,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { WordstreamTopic } from '@/types/WordStream'
 import PublicationCard from '@/app/[lang]/dashboard/components/PublicationCard'
 import AgentIdentityCard from '@/app/[lang]/dashboard/components/AgentIdentityCard'
-import { PersonIdentifierType as DbPersonIdentifierType } from '@prisma/client'
 import CollaborationMap from '@/app/[lang]/dashboard/components/CollaborationMap/CollaborationMap'
 import { DashboardDocumentData } from '@/types/DashboardDocumentData'
 

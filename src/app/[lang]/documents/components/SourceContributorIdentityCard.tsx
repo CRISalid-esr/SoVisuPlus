@@ -1,20 +1,10 @@
 'use client'
 
-import React, { useMemo } from 'react'
+import React from 'react'
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import Image from 'next/image'
-import Link from 'next/link'
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { SourceContribution } from '@/types/SourceContribution'
-import { PersonIdentifierType as DbPersonIdentifierType } from '@prisma/client'
-
-const IDENTIFIERS_TO_SHOW: DbPersonIdentifierType[] = [
-  DbPersonIdentifierType.idhals,
-  DbPersonIdentifierType.orcid,
-  DbPersonIdentifierType.idref,
-]
 
 const initialsFromDisplayName = (displayName: string): string => {
   const parts = displayName.trim().split(/\s+/).filter(Boolean)
@@ -29,21 +19,7 @@ const SourceContributorIdentityCard = ({
 }) => {
   const person = contributor.person
   const theme = useTheme()
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
   const displayName = person.name
-
-  const navigateToPerspective = (slug: string) => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.set('perspective', slug)
-    router.push(`${pathname}?${params.toString()}`, { scroll: false })
-  }
-  /*const identifiersToDisplay = useMemo(() => {
-    return person
-      .getIdentifiers()
-      .filter((id) => IDENTIFIERS_TO_SHOW.includes(id.type))
-  }, [person.getIdentifiers()])*/
 
   return (
     <Card
@@ -87,61 +63,6 @@ const SourceContributorIdentityCard = ({
             >
               {displayName || 'N/C'}
             </Typography>
-          </Stack>
-
-          <Stack
-            direction='row'
-            spacing={1}
-            justifyContent='center'
-            sx={{ pt: 2, flexWrap: 'wrap' }}
-          >
-            {/*identifiersToDisplay.map((id) => {
-              const href = id.getUrl()
-
-              const badge = (
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.75,
-                    px: 1.2,
-                    py: 0.4,
-                    mt: 0.8,
-                    borderRadius: 999,
-                    bgcolor: theme.palette.action.hover,
-                    border: `1px solid ${theme.palette.divider}`,
-                    transition: 'background-color 120ms ease',
-                    '&:hover': href
-                      ? { bgcolor: theme.palette.action.selected }
-                      : undefined,
-                  }}
-                >
-                  <Image
-                    src={id.getIcon()}
-                    alt={id.getLabel()}
-                    width={18}
-                    height={18}
-                  />
-                  <Typography variant='caption' sx={{ whiteSpace: 'nowrap' }}>
-                    {id.value}
-                  </Typography>
-                </Box>
-              )
-
-              return href ? (
-                <Link
-                  key={`${id.type}:${id.value}`}
-                  href={href}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  style={{ textDecoration: 'none' }}
-                >
-                  {badge}
-                </Link>
-              ) : (
-                <Box key={`${id.type}:${id.value}`}>{badge}</Box>
-              )
-            })*/}
           </Stack>
         </Stack>
       </CardContent>

@@ -4,7 +4,6 @@ import {
   Button,
   Divider,
   Icon,
-  IconButton,
   InputAdornment,
   Link,
   Pagination,
@@ -14,13 +13,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useEffect, useMemo, useState } from 'react'
-import {
-  Add,
-  Help,
-  HelpOutlined,
-  InfoOutlined,
-  Search,
-} from '@mui/icons-material'
+import { Add, InfoOutlined, Search } from '@mui/icons-material'
 import {
   SuggestResponse,
   SuggestResponseSchema,
@@ -195,7 +188,7 @@ const KeywordSearchAutocomplete = ({
       try {
         await addConcepts([selectedKeyword.concept])
         setFeedbackMessage(defineMessage`keywords_concept_added_success`)
-      } catch (e) {
+      } catch {
         setFeedbackMessage(defineMessage`keywords_concept_added_failure`)
       } finally {
         setOpen(true)
@@ -360,7 +353,7 @@ const KeywordSearchAutocomplete = ({
             )
           )
         }}
-        renderOption={(props, option, state, ownerState) => {
+        renderOption={(props, option) => {
           const { key, ...optionProps } = props
           return (
             <Box

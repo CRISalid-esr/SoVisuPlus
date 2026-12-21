@@ -27,7 +27,7 @@ import { PermissionAction } from '@/types/Permission'
 import { Can } from '@casl/react'
 import { VOCABS } from '@/lib/services/Vocabs'
 import Image from 'next/image'
-import { Help, HelpOutline } from '@mui/icons-material'
+import { HelpOutline } from '@mui/icons-material'
 
 const Keywords = () => {
   const { data: session } = useSession()

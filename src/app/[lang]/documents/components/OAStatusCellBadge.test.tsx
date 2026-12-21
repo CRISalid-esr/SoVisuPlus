@@ -3,7 +3,6 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { render, screen, act } from '@testing-library/react'
 import OAStatusCellBadge from '@/app/[lang]/documents/components/OAStatusCellBadge'
-import { LockOpen } from '@mui/icons-material'
 
 beforeEach(() => {
   act(() => {

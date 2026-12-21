@@ -7,7 +7,6 @@ jest.mock('fs')
 
 // Mock external dependencies
 //TODO:fix linting
-// eslint-disable-next-line react/display-name
 jest.mock('./components/UnauthenticatedRoute', () =>
   // eslint-disable-next-line react/display-name
   ({ children }: { children: React.ReactNode }) => (
@@ -15,8 +14,6 @@ jest.mock('./components/UnauthenticatedRoute', () =>
   ),
 )
 
-//TODO:fix linting
-// eslint-disable-next-line react/display-name
 jest.mock('./splash', () =>
   jest.fn(() => <div className='splash'>Splash Component</div>),
 )

@@ -8,7 +8,6 @@ import { useTheme } from '@mui/material/styles'
 import { Link } from '@mui/material'
 import * as Lingui from '@lingui/core'
 import { ThemeLocales } from '@/types/ThemeLocales'
-import { useRouter } from 'next/navigation'
 import { getRuntimeEnv } from '@/utils/runtimeEnv'
 
 export type Props = {

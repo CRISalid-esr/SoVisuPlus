@@ -1,11 +1,10 @@
 import { POST } from './route'
-import { AuthOptions, getServerSession } from 'next-auth'
+import { getServerSession } from 'next-auth'
 import authOptions from '@/app/auth/auth_options'
 import { Document, DocumentType } from '@/types/Document'
 import { makeAssignment, makeAuthzContext } from '@/app/auth/context'
 import { PermissionAction, PermissionSubject } from '@/types/Permission'
 import { Contribution } from '@/types/Contribution'
-import { Person } from '@/types/Person'
 import { InternalPerson } from '@/types/InternalPerson'
 import { LocRelator } from '@/types/LocRelator'
 

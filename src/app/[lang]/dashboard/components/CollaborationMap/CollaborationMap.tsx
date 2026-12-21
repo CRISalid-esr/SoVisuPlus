@@ -224,8 +224,7 @@ const CollaborationMap = ({
         // from the current zoom, and zoom about the country's on-screen
         // position.
         const instance = chartRef.current?.getEchartsInstance() as
-          | ECharts
-          | undefined
+          ECharts | undefined
         if (!instance) return
         const px = instance.convertToPixel(
           { geoIndex: 0 },
@@ -345,7 +344,7 @@ const CollaborationMap = ({
         enterable: true,
         //transitionDuration: 0.1,
         //hideDelay: 100,
-        position: function (point, params, dom, rect, size) {
+        position: function (point) {
           if (lockedPointRef.current) {
             return lockedPointRef.current
           }
@@ -427,7 +426,10 @@ const CollaborationMap = ({
                 number,
                 Record<
                   string,
-                  { name: string; documents: Record<string, DashboardDocumentData> }
+                  {
+                    name: string
+                    documents: Record<string, DashboardDocumentData>
+                  }
                 >,
               ]
               let html = `<div style="margin:0; padding: 0"><ul style="padding:0; margin: 0">`
@@ -435,7 +437,8 @@ const CollaborationMap = ({
               orgs.some((org, index) => {
                 //stop iteration after reaching 5th element of list and display number of remaining organization
                 if (index == 4) {
-                  const remainingDocs: Record<string, DashboardDocumentData> = {}
+                  const remainingDocs: Record<string, DashboardDocumentData> =
+                    {}
                   for (let i = index; i < orgs.length; i++) {
                     const orgDocs = orgs[i][1].documents
                     Object.entries(orgDocs).forEach(

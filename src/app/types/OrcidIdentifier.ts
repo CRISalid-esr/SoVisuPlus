@@ -112,7 +112,6 @@ export class ORCIDIdentifier extends PersonIdentifier {
     }
 
     const ext = json.oauth
-    const scopeStr = ext?.scope ?? null
 
     return new ORCIDIdentifier(
       json.value,
