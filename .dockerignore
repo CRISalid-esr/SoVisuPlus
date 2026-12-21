@@ -8,6 +8,7 @@ README.md
 docker
 .git
 postgres-data
+uploads
 .env
 .env.dev*
 jest.*
