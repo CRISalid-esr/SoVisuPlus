@@ -63,7 +63,7 @@ describe('LanguageSwitcher', () => {
     expect(screen.getByText('language_fr')).toBeInTheDocument()
 
     // Also shows the language icon
-    expect(screen.getByAltText('language')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'language' })).toBeInTheDocument()
   })
 
   it('lists supported locales when opened (scoped to listbox)', () => {

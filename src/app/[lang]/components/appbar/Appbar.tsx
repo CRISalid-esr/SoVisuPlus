@@ -45,7 +45,7 @@ const Appbar = ({ handleToggleDrawer }: { handleToggleDrawer: () => void }) => {
               height={0}
               sizes='100vw'
               style={{ width: '120px', height: 'auto' }} // optional
-              priority
+              loading='eager'
             />
           </Box>
           <IconButton

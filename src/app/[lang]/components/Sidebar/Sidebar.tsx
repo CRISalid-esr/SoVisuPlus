@@ -1,10 +1,13 @@
 'use client'
 
 import { Trans } from '@lingui/react/macro'
-import Check from '@/public/icons/check.svg'
-import DarkMode from '@/public/icons/dark_mode.svg'
-import LightMode from '@/public/icons/light_mode.svg'
-import SystemMode from '@/public/icons/system_mode.svg'
+import {
+  CheckIcon as Check,
+  DarkModeIcon as DarkMode,
+  LanguageIcon,
+  LightModeIcon as LightMode,
+  SystemModeIcon as SystemMode,
+} from '@/components/Sidebar/SidebarIcons'
 import { User } from '@/types/User'
 import {
   Accordion,
@@ -286,7 +289,7 @@ const Sidebar = ({ open, handleToggleDrawerAction, user }: SidebarProps) => {
                     height={0}
                     sizes='100vw'
                     style={{ width: '100%', height: 'auto' }} // optional
-                    priority
+                    loading='eager'
                   />
                 </Box>
                 {!isMobile && (
@@ -328,7 +331,7 @@ const Sidebar = ({ open, handleToggleDrawerAction, user }: SidebarProps) => {
                     width: theme.utils.pxToRem(46),
                     height: theme.utils.pxToRem(46),
                   }} // optional
-                  priority
+                  loading='eager'
                 />
                 <IconButton
                   onClick={handleToggleDrawerAction}
@@ -758,14 +761,7 @@ const Sidebar = ({ open, handleToggleDrawerAction, user }: SidebarProps) => {
                         color: 'inherit',
                       }}
                     >
-                      <Image
-                        src='/icons/language.svg'
-                        alt='language'
-                        style={{ fill: 'red' }}
-                        width={24}
-                        height={24}
-                        priority
-                      />
+                      <LanguageIcon fill='currentColor' />
                     </ListItemIcon>
                   </ListItem>
                 )}

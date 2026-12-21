@@ -198,7 +198,10 @@ export const POST = async (request: Request) => {
       await fs.promises.mkdir(uploadDir, { recursive: true })
       for (const { meta, file } of uploads) {
         const fileName = path.basename(file.name)
-        const filePath = path.join(uploadDir, fileName)
+        const filePath = path.join(
+          /*turbopackIgnore: true*/ uploadDir,
+          fileName,
+        )
         await fs.promises.writeFile(
           filePath,
           Buffer.from(await file.arrayBuffer()),

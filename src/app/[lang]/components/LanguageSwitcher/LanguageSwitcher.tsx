@@ -1,7 +1,7 @@
 'use client'
 
 import { t } from '@lingui/core/macro'
-import Image from 'next/image'
+import { LanguageIcon } from '@/components/Sidebar/SidebarIcons'
 import { Box } from '@mui/system'
 import {
   ListItemText,
@@ -55,13 +55,7 @@ const LanguageSwitcher = ({ value }: Props) => {
       inputProps={{ 'aria-label': 'Language switcher' }}
       renderValue={(val) => (
         <Box sx={{ display: 'flex' }}>
-          <Image
-            src='/icons/language.svg'
-            alt='language'
-            width={24}
-            height={24}
-            priority
-          />
+          <LanguageIcon fill={theme.palette.primaryContainer} />
           <Box
             component='span'
             sx={{

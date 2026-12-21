@@ -14,13 +14,18 @@ import path from 'node:path'
  */
 export const halUploadsRoot = (): string =>
   path.resolve(
-    process.env.HAL_UPLOADS_ROOT ?? path.join(process.cwd(), 'uploads'),
+    process.env.HAL_UPLOADS_ROOT ??
+      path.join(/*turbopackIgnore: true*/ process.cwd(), 'uploads'),
   )
 
 /** Directory holding a deposit's uploaded attachment files. */
 export const halFilesDir = (uploadKey: string): string =>
-  path.join(halUploadsRoot(), 'hal-files', uploadKey)
+  path.join(/*turbopackIgnore: true*/ halUploadsRoot(), 'hal-files', uploadKey)
 
 /** Directory holding a deposit's generated TEI / ZIP artifacts. */
 export const halTeiDir = (depositId: number): string =>
-  path.join(halUploadsRoot(), 'hal-tei', String(depositId))
+  path.join(
+    /*turbopackIgnore: true*/ halUploadsRoot(),
+    'hal-tei',
+    String(depositId),
+  )

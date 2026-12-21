@@ -1,5 +1,4 @@
 import type { NextConfig } from 'next'
-import * as path from 'node:path'
 
 const nextConfig: NextConfig = {
   env: {
@@ -14,25 +13,14 @@ const nextConfig: NextConfig = {
   // for docker https://github.com/vercel/next.js/tree/canary/examples/with-docker
   output: 'standalone',
   reactStrictMode: true,
-  experimental: {
-    swcPlugins: [['@lingui/swc-plugin', {}]],
-    middlewarePrefetch: 'flexible',
+  // Excludes test files from the build type-check (dev dependencies are absent in Docker)
+  typescript: {
+    tsconfigPath: 'tsconfig.build.json',
   },
-  webpack: (config) => {
-    ;(config.module.rules.push(
-      {
-        test: /\.svg$/,
-        use: ['@svgr/webpack'],
-      },
-      {
-        test: /\.po$/,
-        use: {
-          loader: '@lingui/loader',
-        },
-      },
-    ),
-      (config.resolve.alias['@'] = path.join(__dirname, 'src', 'app')))
-    return config
+  experimental: {
+    // Keeps Lingui 5 message ids until the Lingui CLI moves to v6
+    swcPlugins: [['@lingui/swc-plugin', { useLinguiV5IdGeneration: true }]],
+    proxyPrefetch: 'flexible',
   },
 }
 
