@@ -22,13 +22,6 @@ const nextConfig: NextConfig = {
     swcPlugins: [['@lingui/swc-plugin', { useLinguiV5IdGeneration: true }]],
     proxyPrefetch: 'flexible',
   },
-  webpack: (config) => {
-    config.module.rules.push({
-      test: /\.svg$/,
-      use: ['@svgr/webpack'],
-    })
-    return config
-  },
 }
 
 export default nextConfig

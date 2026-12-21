@@ -3,6 +3,7 @@
 import Background from '@/public/icons/background.svg'
 import Error500 from '@/public/icons/error500.svg'
 import Logo from '@/public/icons/logo_splash_screen.svg'
+import Image from 'next/image'
 import { Trans } from '@lingui/react'
 import { Box, Button, Typography } from '@mui/material'
 import { usePathname, useRouter } from 'next/navigation'
@@ -20,7 +21,7 @@ const ErrorFallback = () => {
             padding: theme.spacing(6),
           })}
         >
-          <Logo />
+          <Image src={Logo} alt='' />
         </Box>
         <Box display='flex' justifyContent='center' alignItems='center'>
           <Box width='100%' maxWidth='400px'>
@@ -46,7 +47,7 @@ const ErrorFallback = () => {
             alignItems: 'center',
           }}
         >
-          <Error500 />
+          <Image src={Error500} alt='' />
         </Box>
       </Box>
       <Box
@@ -64,7 +65,9 @@ const ErrorFallback = () => {
           overflow: 'hidden',
         }}
       >
-        <Background
+        <Image
+          src={Background}
+          alt=''
           style={{
             position: 'absolute',
             zIndex: -1,

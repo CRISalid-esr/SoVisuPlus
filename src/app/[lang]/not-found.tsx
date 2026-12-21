@@ -5,6 +5,7 @@ import ErrorFallback from '@/components/ErrorFallback'
 import Background from '@/public/icons/background.svg'
 import Error404 from '@/public/icons/error404.svg'
 import Logo from '@/public/icons/logo_splash_screen.svg'
+import Image from 'next/image'
 import { Box, Button, Typography } from '@mui/material'
 import Link from 'next/link'
 import { Trans } from '@lingui/react'
@@ -27,7 +28,7 @@ const NotFound = () => {
               padding: theme.spacing(6),
             })}
           >
-            <Logo />
+            <Image src={Logo} alt='' />
           </Box>
           <Box display='flex' justifyContent='center' alignItems='center'>
             <Box width='100%' maxWidth='400px'>
@@ -53,7 +54,7 @@ const NotFound = () => {
               alignItems: 'center',
             }}
           >
-            <Error404 />
+            <Image src={Error404} alt='' />
           </Box>
         </Box>
         <Box
@@ -71,7 +72,9 @@ const NotFound = () => {
             overflow: 'hidden',
           }}
         >
-          <Background
+          <Image
+            src={Background}
+            alt=''
             style={{
               position: 'absolute',
               zIndex: -1,
