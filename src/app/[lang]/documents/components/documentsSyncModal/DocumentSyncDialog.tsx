@@ -140,7 +140,6 @@ const DocumentSyncDialog: FC<DocumentSyncDialogProps> = ({
                     alt='not performed'
                     width={40}
                     height={40}
-                    priority
                   />
                 )}
                 {data.status === 'running' && (
@@ -152,7 +151,6 @@ const DocumentSyncDialog: FC<DocumentSyncDialogProps> = ({
                     alt='success'
                     width={40}
                     height={40}
-                    priority
                   />
                 )}
                 {data.status === 'pending' && (
@@ -168,7 +166,6 @@ const DocumentSyncDialog: FC<DocumentSyncDialogProps> = ({
                     alt='error'
                     width={40}
                     height={40}
-                    priority
                   />
                 )}
                 {data.status !== 'not_performed' && (

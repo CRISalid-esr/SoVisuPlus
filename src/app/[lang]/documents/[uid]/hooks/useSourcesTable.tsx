@@ -298,7 +298,6 @@ export const useSourcesTable = () => {
               alt={metadata?.name || 'Unknown Source'}
               width={24}
               height={24}
-              priority
               title={metadata?.name || 'Unknown Source'} // Tooltip on hover
             />
           )
@@ -350,7 +349,6 @@ export const useSourcesTable = () => {
                     alt={metadata?.name || 'Unknown Source'}
                     width={24}
                     height={24}
-                    priority
                   />
                 </Box>
               ),

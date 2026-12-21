@@ -31,14 +31,19 @@ type MergeDialogDocumentProps = {
   checked: boolean
   toggleSelection: (uid: string) => void
   formattedData: {
-    publicationDate:boolean,
-    contributors:Record<string,boolean>,
-    journal:boolean
+    publicationDate: boolean
+    contributors: Record<string, boolean>
+    journal: boolean
   }
 }
 
 const MergeDialogDocument = React.memo(
-  ({ document, checked, toggleSelection, formattedData }: MergeDialogDocumentProps) => {
+  ({
+    document,
+    checked,
+    toggleSelection,
+    formattedData,
+  }: MergeDialogDocumentProps) => {
     MergeDialogDocument.displayName = 'MergeDialogDocument'
     const handleChange = useCallback(
       () => toggleSelection(document.uid),
@@ -115,7 +120,14 @@ const MergeDialogDocument = React.memo(
       return records
     }, [document.documentType, document.records])
 
-    const [boldDate, boldContributors, boldJournal] = useMemo(()=> [!formattedData.publicationDate, formattedData.contributors, !formattedData.journal],[formattedData])
+    const [boldDate, boldContributors, boldJournal] = useMemo(
+      () => [
+        !formattedData.publicationDate,
+        formattedData.contributors,
+        !formattedData.journal,
+      ],
+      [formattedData],
+    )
     return (
       <Paper
         elevation={1}
@@ -216,7 +228,6 @@ const MergeDialogDocument = React.memo(
                       alt={metadata?.name || 'Unknown Source'}
                       width={18}
                       height={18}
-                      priority
                       title={metadata?.name || 'Unknown Source'} // Tooltip on hover
                     />
                   )

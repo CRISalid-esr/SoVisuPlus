@@ -289,7 +289,7 @@ const Sidebar = ({ open, handleToggleDrawerAction, user }: SidebarProps) => {
                     height={0}
                     sizes='100vw'
                     style={{ width: '100%', height: 'auto' }} // optional
-                    priority
+                    loading='eager'
                   />
                 </Box>
                 {!isMobile && (
@@ -331,7 +331,7 @@ const Sidebar = ({ open, handleToggleDrawerAction, user }: SidebarProps) => {
                     width: theme.utils.pxToRem(46),
                     height: theme.utils.pxToRem(46),
                   }} // optional
-                  priority
+                  loading='eager'
                 />
                 <IconButton
                   onClick={handleToggleDrawerAction}
