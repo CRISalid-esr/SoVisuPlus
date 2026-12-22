@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import React from 'react'
 import Image from 'next/image'
 import {
   Box,
@@ -75,26 +75,27 @@ export const OrcidLoginButton = ({
   // - linked => reflect granted scopes
   // - not linked => default all checked
   const [selected, setSelected] = React.useState<Record<OrcidScope, boolean>>(
-    () => {
-      const base = Object.fromEntries(
-        optionalScopes.map((s) => [s, true]),
-      ) as Record<OrcidScope, boolean>
-      if (grantedScopes?.length) {
-        for (const s of optionalScopes) base[s] = grantedScopes.includes(s)
-      }
-      return base
-    },
+    () =>
+      Object.fromEntries(
+        optionalScopes.map((s) => [
+          s,
+          grantedScopes ? grantedScopes.includes(s) : true,
+        ]),
+      ) as Record<OrcidScope, boolean>,
   )
 
   // Sync when grantedScopes arrives/changes (e.g. after refresh)
-  useEffect(() => {
-    if (!grantedScopes) return
-    setSelected((prev) => {
-      const next = { ...prev }
-      for (const s of optionalScopes) next[s] = grantedScopes.includes(s)
-      return next
-    })
-  }, [grantedScopes, optionalScopes])
+  const [syncedScopes, setSyncedScopes] = React.useState(grantedScopes)
+  if (grantedScopes !== syncedScopes) {
+    setSyncedScopes(grantedScopes)
+    if (grantedScopes) {
+      setSelected((prev) => {
+        const next = { ...prev }
+        for (const s of optionalScopes) next[s] = grantedScopes.includes(s)
+        return next
+      })
+    }
+  }
 
   const anyOtherChecked = React.useMemo(
     () =>

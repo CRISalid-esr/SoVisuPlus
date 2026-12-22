@@ -5,7 +5,6 @@ import { t } from '@lingui/core/macro'
 import { TabFilter } from '@/components/TabFilter'
 import { Box, Typography } from '@mui/material'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
 import useStore from '@/stores/global_store'
 import { isPerson } from '@/types/Person'
 
@@ -49,16 +48,14 @@ const MyAccountPage = () => {
     },*/,
   ]
 
-  // Get the initial tab from the URL, defaulting to the first tab
-  const initialTab = searchParams.get('tab') || tabs[0].value
-  const [selectedTab, setSelectedTab] = useState(initialTab)
-
-  useEffect(() => {
-    setSelectedTab(initialTab)
-  }, [initialTab])
+  // The selected tab lives in the URL; unknown values fall back to the first tab
+  const tabParam = searchParams.get('tab')
+  const selectedTab =
+    tabParam && tabs.some((tab) => tab.value === tabParam)
+      ? tabParam
+      : tabs[0].value
 
   const handleTabChange = (newValue: string) => {
-    setSelectedTab(newValue)
     const params = new URLSearchParams(searchParams.toString())
     params.set('tab', newValue)
     router.push(`?${params.toString()}`, { scroll: false }) // Update URL without full page reload

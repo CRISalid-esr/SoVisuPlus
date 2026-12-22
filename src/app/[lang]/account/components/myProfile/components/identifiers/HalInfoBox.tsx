@@ -38,6 +38,12 @@ type HalInfoBoxProps = {
   onReady?: () => void // called when the user may save: author loaded and free, not found, or HAL unavailable
 }
 
+// The user may save once the identifier is known to be free, unknown or unverifiable
+const isReady = (state: LoadState): boolean =>
+  state.status === 'not_found' ||
+  state.status === 'hal_unavailable' ||
+  (state.status === 'loaded' && !state.data.usedByAnotherPerson)
+
 /**
  * AureHAL author preview for the manual idHAL confirmation flow — the HAL
  * counterpart of IdRefInfoBox. Fetches /api/aurehal/author and shows the matched
@@ -51,46 +57,47 @@ const HalInfoBox = ({
   onReady,
 }: HalInfoBoxProps) => {
   const [expanded, setExpanded] = useState(forceOpen)
-  const [state, setState] = useState<LoadState>({ status: 'idle' })
+  // Forced open: the preview is fetched on mount, so it starts loading
+  const [state, setState] = useState<LoadState>(
+    forceOpen ? { status: 'loading' } : { status: 'idle' },
+  )
   const loadedKey = useRef<string | null>(null)
 
-  const load = async (v: string, k: IdHalKind) => {
-    const key = `${k}:${v}`
-    if (loadedKey.current === key) return
-    loadedKey.current = key
-    setState({ status: 'loading' })
+  const fetchPreview = async (v: string, k: IdHalKind): Promise<LoadState> => {
     try {
       const params = new URLSearchParams({ value: v, kind: k })
       if (personUid) params.set('personUid', personUid)
       const res = await fetch(`/api/aurehal/author?${params}`)
       if (res.status === 404) {
-        setState({ status: 'not_found' })
-        onReady?.()
-        return
+        return { status: 'not_found' }
       }
       // A HAL outage must not block the add: the server still checks the idHAL
       if (res.status === 502) {
-        setState({ status: 'hal_unavailable' })
-        onReady?.()
-        return
+        return { status: 'hal_unavailable' }
       }
       // Any other failure (e.g. the usage check): keep Save disabled
       if (!res.ok) {
-        setState({ status: 'error' })
-        return
+        return { status: 'error' }
       }
       const data: AureHalAuthorPreview = await res.json()
-      setState({ status: 'loaded', data })
-      // An idHAL held by another person cannot be added: keep Save disabled
-      if (!data.usedByAnotherPerson) onReady?.()
+      return { status: 'loaded', data }
     } catch {
-      setState({ status: 'error' })
+      return { status: 'error' }
     }
+  }
+
+  const load = (v: string, k: IdHalKind) => {
+    const key = `${k}:${v}`
+    if (loadedKey.current === key) return
+    loadedKey.current = key
+    fetchPreview(v, k).then((fetched) => {
+      setState(fetched)
+      if (isReady(fetched)) onReady?.()
+    })
   }
 
   useEffect(() => {
     if (forceOpen) {
-      setExpanded(true)
       load(value, kind)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -99,7 +106,9 @@ const HalInfoBox = ({
   const handleChange = (_: React.SyntheticEvent, isExpanded: boolean) => {
     if (forceOpen) return
     setExpanded(isExpanded)
-    if (isExpanded) load(value, kind)
+    if (!isExpanded || loadedKey.current === `${kind}:${value}`) return
+    setState({ status: 'loading' })
+    load(value, kind)
   }
 
   const displayName = (doc: AureHalAuthorDoc) =>
