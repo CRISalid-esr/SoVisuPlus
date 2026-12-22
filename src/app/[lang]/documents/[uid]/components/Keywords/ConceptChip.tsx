@@ -19,6 +19,7 @@ import { Trans } from '@lingui/react'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Concept } from '@/types/Concept'
 import UnknownVocab from '@/public/icons/unknown-vocab.png'
+import Image from 'next/image'
 import { CancelSharp } from '@mui/icons-material'
 import { VOCABS } from '@/lib/services/Vocabs'
 
@@ -30,8 +31,8 @@ type Props = {
 }
 
 const unknownVocabularyIcon = (
-  <img
-    src={UnknownVocab.src}
+  <Image
+    src={UnknownVocab}
     alt='Unknown'
     width={24}
     height={24}
@@ -43,7 +44,7 @@ const getVocabularyIcon = (vocab: string | null) => {
     const icon = VOCABS[vocab].icon
     return (
       // add margin right 1
-      <img
+      <Image
         src={icon}
         alt={vocab}
         width={24}

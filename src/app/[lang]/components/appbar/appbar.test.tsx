@@ -18,6 +18,7 @@ jest.mock('next/image', () => {
     height: number
     style?: React.CSSProperties
   }) => {
+    // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={alt} style={{ ...style, width, height }} />
   }
 

@@ -75,6 +75,7 @@ const Splash = ({ images }: Props) => {
             alignItems='center'
           >
             <Box mb={7}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={images.logoUrl}
                 alt='Organisation logo'
