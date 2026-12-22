@@ -247,11 +247,13 @@ export function useHandleRoam(
   mergedFnRef: RefObject<(map: ECharts, zoom?: number) => Point[]>,
 ) {
   const zoomRef = useRef<number>(1.15)
-  return useMemo(
-    () =>
-      debounce(() => {
-        handleRoam(chartRef, zoomRef, mergedFnRef)
-      }, 150),
-    [chartRef, zoomRef, mergedFnRef],
-  )
+  const debouncedRef = useRef<(() => void) | null>(null)
+  // The debounced function is created on first call, outside render
+  return useCallback(() => {
+    debouncedRef.current ??= debounce(
+      () => handleRoam(chartRef, zoomRef, mergedFnRef),
+      150,
+    )
+    debouncedRef.current()
+  }, [chartRef, mergedFnRef])
 }

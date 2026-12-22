@@ -356,8 +356,6 @@ const SearchInput: React.FC = () => {
       </Paper>
     )
 
-    CustomPaper.displayName = 'CustomPaper'
-
     return CustomPaper
   }, [searchTags])
 

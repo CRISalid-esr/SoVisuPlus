@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import {
   Box,
   Button,
@@ -62,7 +62,7 @@ const ConceptChip = ({
   language,
   onRemoveConcepts,
 }: Props) => {
-  const chipRef = useRef<HTMLDivElement>(null)
+  const [chipEl, setChipEl] = useState<HTMLDivElement | null>(null)
   const [openPopper, setOpenPopper] = useState(false)
 
   const labels = group.getDisplayLabels(language)
@@ -111,7 +111,7 @@ const ConceptChip = ({
   return (
     <ClickAwayListener onClickAway={handleClose}>
       <Box display='inline-block'>
-        <Box onClick={handleToggle} role='button' ref={chipRef}>
+        <Box onClick={handleToggle} role='button' ref={setChipEl}>
           <Chip
             component='div'
             role='none'
@@ -140,7 +140,7 @@ const ConceptChip = ({
 
         <Popper
           open={openPopper}
-          anchorEl={chipRef.current}
+          anchorEl={chipEl}
           placement='bottom-start'
           transition
           disablePortal

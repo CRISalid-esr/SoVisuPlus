@@ -8,9 +8,11 @@ import { useTheme } from '@mui/system'
 const EditLocaleField = ({
   literal,
   deleteLang,
+  updateValue,
 }: {
   literal: Literal
   deleteLang: (lang: ExtendedLanguageCode) => void
+  updateValue: (lang: ExtendedLanguageCode, value: string) => void
 }) => {
   const theme = useTheme()
   return (
@@ -42,7 +44,7 @@ const EditLocaleField = ({
       </Box>
       <TextField
         defaultValue={literal.value}
-        onChange={(event) => (literal.value = event.target.value)}
+        onChange={(event) => updateValue(literal.language, event.target.value)}
         sx={{ flex: 1 }}
       />
     </Box>

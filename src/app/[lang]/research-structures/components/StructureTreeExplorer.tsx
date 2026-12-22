@@ -173,7 +173,9 @@ const StructureTreeExplorer = ({
   const [filterQuery, setFilterQuery] = useState('')
   const preFilterExpanded = useRef<string[] | null>(null)
   const selectedRef = useRef<string | null>(null)
-  selectedRef.current = selectedItem
+  useEffect(() => {
+    selectedRef.current = selectedItem
+  }, [selectedItem])
 
   const containerRef = useRef<HTMLDivElement>(null)
   const [leftWidth, setLeftWidth] = useState<number>(PANEL_WIDTH.default)

@@ -64,6 +64,11 @@ const EditLocaleText = ({
   const removeValue = (lang: ExtendedLanguageCode) => {
     setValues(values.filter((l) => l.language !== lang))
   }
+  const updateValue = (lang: ExtendedLanguageCode, value: string) => {
+    setValues((prev) =>
+      prev.map((l) => (l.language === lang ? new Literal(value, lang) : l)),
+    )
+  }
   const addValue = (lang: LanguageCode) => {
     setValues(
       values.find((l) => l.language == lang)
@@ -193,7 +198,11 @@ const EditLocaleText = ({
         {values.map((l) => {
           return (
             <Box key={l.language} sx={{ display: 'flex', flex: 1 }}>
-              <EditLocaleField literal={l} deleteLang={removeValue} />
+              <EditLocaleField
+                literal={l}
+                deleteLang={removeValue}
+                updateValue={updateValue}
+              />
             </Box>
           )
         })}

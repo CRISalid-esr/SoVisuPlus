@@ -17,6 +17,32 @@ export interface WorkInProgressProps {
   icon?: React.ReactNode
 }
 
+const Wrapper = ({
+  isPage,
+  children,
+}: {
+  isPage: boolean
+  children: React.ReactNode
+}) =>
+  isPage ? (
+    <Box
+      role='status'
+      aria-live='polite'
+      sx={{
+        minHeight: '50vh',
+        display: 'grid',
+        placeItems: 'center',
+        px: 2,
+      }}
+    >
+      {children}
+    </Box>
+  ) : (
+    <Box role='status' aria-live='polite'>
+      {children}
+    </Box>
+  )
+
 const WorkInProgress = ({
   title = 'Work in progress',
   description = 'This section is being built. Some features may be missing or change.',
@@ -27,28 +53,8 @@ const WorkInProgress = ({
   const theme = useTheme()
   const isPage = variant === 'page'
 
-  const Wrapper = ({ children }: { children: React.ReactNode }) =>
-    isPage ? (
-      <Box
-        role='status'
-        aria-live='polite'
-        sx={{
-          minHeight: '50vh',
-          display: 'grid',
-          placeItems: 'center',
-          px: 2,
-        }}
-      >
-        {children}
-      </Box>
-    ) : (
-      <Box role='status' aria-live='polite'>
-        {children}
-      </Box>
-    )
-
   return (
-    <Wrapper>
+    <Wrapper isPage={isPage}>
       <Stack
         spacing={dense ? 1.5 : 2.5}
         alignItems='center'

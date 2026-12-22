@@ -33,9 +33,30 @@ const DEFAULT_TOP_N = 10
 const DEFAULT_MIN_FONT = 15
 const DEFAULT_MAX_FONT = 30
 
-const DashboardPage = () => {
+const DashboardHeaderTitle = ({
+  i18nMessage,
+}: {
+  i18nMessage: MessageDescriptor
+}) => {
   const theme = useTheme()
   const { _ } = useLingui()
+  return (
+    <Typography
+      sx={{
+        color: theme.palette.primary.main,
+        fontSize: theme.utils.pxToRem(20),
+        fontStyle: 'normal',
+        fontWeight: theme.typography.fontWeightRegular,
+        lineHeight: 'normal',
+      }}
+    >
+      {_(i18nMessage)}
+    </Typography>
+  )
+}
+
+const DashboardPage = () => {
+  const theme = useTheme()
   const { currentPerspective } = useStore((state) => state.user)
   const {
     yearRange,
@@ -162,24 +183,6 @@ const DashboardPage = () => {
     setAppliedWSTopN(pendingWSTopN)
     setAppliedWSFontRange(pendingWSFontRange)
   }
-
-  const DashboardHeaderTitle = ({
-    i18nMessage,
-  }: {
-    i18nMessage: MessageDescriptor
-  }) => (
-    <Typography
-      sx={{
-        color: theme.palette.primary.main,
-        fontSize: theme.utils.pxToRem(20),
-        fontStyle: 'normal',
-        fontWeight: theme.typography.fontWeightRegular,
-        lineHeight: 'normal',
-      }}
-    >
-      {_(i18nMessage)}
-    </Typography>
-  )
 
   const canShowWordstream = Boolean(uid && entityType)
 
