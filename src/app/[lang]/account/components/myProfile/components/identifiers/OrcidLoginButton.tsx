@@ -20,6 +20,13 @@ import * as Lingui from '@lingui/core'
 import { getRuntimeEnv } from '@/utils/runtimeEnv'
 import { OrcidScope } from '@/types/OrcidIdentifier'
 
+const PERMISSION_TEXT_BY_SCOPE: Partial<Record<OrcidScope, React.JSX.Element>> =
+  {
+    '/read-limited': <Trans id='orcid_permission_read_limited' />,
+    '/activities/update': <Trans id='orcid_permission_activities_update' />,
+    '/person/update': <Trans id='orcid_permission_person_update' />,
+  }
+
 export const OrcidLoginButton = ({
   orcidProvided,
   grantedScopes,
@@ -42,14 +49,6 @@ export const OrcidLoginButton = ({
     '/person/update': t`orcid_scope_person_update`,
     '/activities/update': t`orcid_scope_activities_update`,
     '/authenticate': 'authenticate', // never shown; required for typing
-  }
-
-  const PERMISSION_TEXT_BY_SCOPE: Partial<
-    Record<OrcidScope, React.JSX.Element>
-  > = {
-    '/read-limited': <Trans id='orcid_permission_read_limited' />,
-    '/activities/update': <Trans id='orcid_permission_activities_update' />,
-    '/person/update': <Trans id='orcid_permission_person_update' />,
   }
 
   const TOOLTIP_SCOPE_LABEL: Partial<Record<OrcidScope, string>> = {

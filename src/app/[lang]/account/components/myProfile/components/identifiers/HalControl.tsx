@@ -48,16 +48,16 @@ const HalControl = () => {
     ownPerspective || !currentPerspective || !isPerson(currentPerspective)
       ? connectedUser?.person
       : currentPerspective
-  const identifiers = person?.getIdentifiers() ?? []
+  const identifiers = person?.getIdentifiers()
 
   const { halValue, halType, halLogin } = useMemo(() => {
-    const idHalS = identifiers.find(
+    const idHalS = identifiers?.find(
       (identifier) => identifier.type === PersonIdentifierType.idhals,
     )?.value
-    const idHalI = identifiers.find(
+    const idHalI = identifiers?.find(
       (identifier) => identifier.type === PersonIdentifierType.idhali,
     )?.value
-    const halLogin = identifiers.find(
+    const halLogin = identifiers?.find(
       (identifier) => identifier.type === PersonIdentifierType.hal_login,
     )?.value
 

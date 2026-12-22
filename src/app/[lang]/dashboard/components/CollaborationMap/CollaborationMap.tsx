@@ -265,11 +265,14 @@ const CollaborationMap = ({
    * Zooms about the centre of the map over 6 wheel ticks.
    * @param out boolean telling whether it must perform zoom out instead of in
    */
-  const zoomInOut = (out: boolean) => {
-    const map = chartRef.current?.getEchartsInstance() as ECharts | undefined
-    if (!map) return
-    smoothZoom(map.getWidth() / 2, map.getHeight() / 2, 6, out, 35)
-  }
+  const zoomInOut = useCallback(
+    (out: boolean) => {
+      const map = chartRef.current?.getEchartsInstance() as ECharts | undefined
+      if (!map) return
+      smoothZoom(map.getWidth() / 2, map.getHeight() / 2, 6, out, 35)
+    },
+    [smoothZoom],
+  )
 
   const navigateToDetailsPage = useCallback(
     (structures: { uid: string; name: string }[]): string => {
@@ -481,6 +484,7 @@ const CollaborationMap = ({
       theme.palette.primary.dark,
       theme.palette.primary.light,
       theme.palette.primary.main,
+      zoomInOut,
     ],
   )
 
