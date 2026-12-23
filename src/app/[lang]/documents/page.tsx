@@ -26,7 +26,7 @@ import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import { MaterialReactTable } from 'material-react-table'
 import { useRouter, useSearchParams } from 'next/navigation' // Import useRouter
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import DocumentHeader from './components/DocumentHeader'
 import SyncIcon from '@mui/icons-material/Sync'
 import DocumentSyncDialog from '@/app/[lang]/documents/components/documentsSyncModal/DocumentSyncDialog'
@@ -111,21 +111,14 @@ const DocumentsPage = () => {
     },
   ]
 
-  // Read on the first render rather than corrected in an effect: an initial
-  // all_documents -> outside_hal transition would register as a tab switch and
-  // discard the page index restored from sessionStorage.
-  const [selectedTab, setSelectedTab] = useState(() => {
-    const tab = searchParams.get('tab')
-    return isPublicationTab(tab) ? (tab as string) : ALL_DOCUMENTS_TAB
-  })
-
-  useEffect(() => {
-    const tab = searchParams.get('tab')
-
-    // Fall back on the first tab for unknown values (stale bookmarks), which
-    // would otherwise leave the Tabs component with no matching value.
-    setSelectedTab(isPublicationTab(tab) ? (tab as string) : ALL_DOCUMENTS_TAB)
-  }, [searchParams])
+  // The selected tab lives in the URL, read from the first render: an initial
+  // all_documents -> outside_hal switch would discard the page index restored
+  // from sessionStorage. Unknown values (stale bookmarks) fall back on the first
+  // tab, which would otherwise leave the Tabs component with no matching value.
+  const tabParam = searchParams.get('tab')
+  const selectedTab = isPublicationTab(tabParam)
+    ? (tabParam as string)
+    : ALL_DOCUMENTS_TAB
 
   const handleTabChange = (newValue: string) => {
     const params = new URLSearchParams(searchParams.toString())

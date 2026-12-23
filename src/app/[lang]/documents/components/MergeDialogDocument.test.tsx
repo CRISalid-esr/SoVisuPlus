@@ -12,7 +12,6 @@ import { Journal } from '@/types/Journal'
 import { I18nProvider } from '@lingui/react'
 import { i18n } from '@lingui/core'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
-import publicationDate from '@/app/[lang]/documents/[uid]/components/BibliographicInformation/PublicationDate'
 
 jest.mock('next/navigation', () => ({
   useSearchParams: jest.fn(() => new URLSearchParams('')),
@@ -177,8 +176,8 @@ describe('MergeDialogDocument component', () => {
             formattedData={{
               publicationDate: true,
               contributors: {
-                'John Doe' : true,
-                'Marie Dupuis' : true
+                'John Doe': true,
+                'Marie Dupuis': true,
               },
               journal: true,
             }}
@@ -187,7 +186,9 @@ describe('MergeDialogDocument component', () => {
       </ThemeProvider>,
     )
     const title = screen.getByText('Test Title 2')
-    const date = screen.getByText('documents_page_publication_date_column_no_date_available')
+    const date = screen.getByText(
+      'documents_page_publication_date_column_no_date_available',
+    )
     const contributor1 = screen.getByText('John Doe')
     const contributor2 = screen.getByText('Marie Dupuis')
     const journal = screen.getByText('Nature')

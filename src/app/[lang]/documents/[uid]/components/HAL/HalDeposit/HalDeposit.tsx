@@ -127,14 +127,18 @@ export default function HalDeposit() {
   const [mainFile, setMainFile] = useState<AttachedFile | null>(null)
   const [annexes, setAnnexes] = useState<AttachedFile[]>([])
   // Per-type conditional field values, keyed by HalFieldKey; reset when the type changes.
-  const [conditional, setConditional] = useState<
+  const [conditionalInput, setConditional] = useState<
     Partial<Record<HalFieldKey, string>>
   >({})
 
   // A choice made for another perspective or document must not carry over
-  useEffect(() => {
+  const onBehalfOfContext = `${currentPerspective?.uid}:${selectedDocument?.uid}`
+  const [handledOnBehalfOfContext, setHandledOnBehalfOfContext] =
+    useState(onBehalfOfContext)
+  if (onBehalfOfContext !== handledOnBehalfOfContext) {
+    setHandledOnBehalfOfContext(onBehalfOfContext)
     setOnBehalfOfUid(null)
-  }, [currentPerspective?.uid, selectedDocument?.uid])
+  }
 
   const changeDocumentType = (value: string) => {
     setDocumentType(value)
@@ -158,25 +162,27 @@ export default function HalDeposit() {
   }, [selectedDocument])
 
   // When exactly one contributor holds the supervisor role for the selected THESE/HDR, pre-select
-  // them. The guard leaves a manual choice untouched; changing the type clears `conditional`, so a
-  // new sole candidate is re-selected for the new type.
-  useEffect(() => {
-    if (!selectedDocument) return
-    if (documentType !== 'THESE' && documentType !== 'HDR') return
-    const role =
-      documentType === 'HDR'
-        ? LocRelator.DEGREE_COMMITTEE_MEMBER
-        : LocRelator.THESIS_ADVISOR
-    const candidates = (selectedDocument.contributions ?? []).filter((c) =>
-      c.roles.includes(role),
-    )
-    if (candidates.length !== 1) return
-    const name = candidates[0].person?.getDisplayName(lang) ?? ''
-    if (!name) return
-    setConditional((prev) =>
-      prev.supervisor ? prev : { ...prev, supervisor: name },
-    )
-  }, [selectedDocument, documentType, lang])
+  // them. A manual entry (even emptied) wins; changing the type clears the entries, so a new sole
+  // candidate is re-selected for the new type.
+  const prefillRole =
+    documentType === 'HDR'
+      ? LocRelator.DEGREE_COMMITTEE_MEMBER
+      : documentType === 'THESE'
+        ? LocRelator.THESIS_ADVISOR
+        : null
+  const prefillCandidates = prefillRole
+    ? (selectedDocument?.contributions ?? []).filter((c) =>
+        c.roles.includes(prefillRole),
+      )
+    : []
+  const soleSupervisor =
+    prefillCandidates.length === 1
+      ? (prefillCandidates[0].person?.getDisplayName(lang) ?? '')
+      : ''
+  const conditional =
+    conditionalInput.supervisor === undefined && soleSupervisor
+      ? { ...conditionalInput, supervisor: soleSupervisor }
+      : conditionalInput
 
   const deposit = uid ? byDocument[uid] : null
 

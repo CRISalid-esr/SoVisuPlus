@@ -396,4 +396,81 @@ describe('KeywordSearchAutocomplete Component', () => {
       ).toBeInTheDocument()
     })
   })
+
+  const keywordsResult = (text: string): SuggestedKeywordsData[] => [
+    {
+      items: [
+        {
+          concept: Concept.fromObject({
+            uid: `http://vocab.getty.edu/aat/${text}`,
+            uri: `http://vocab.getty.edu/aat/${text}`,
+            prefLabels: [],
+            altLabels: [],
+          }),
+          num: text,
+          text,
+          vocab: 'AAT',
+          highlight: `<em>${text}</em>`,
+        },
+      ],
+      total: 1,
+      vocab: 'AAT',
+    },
+  ]
+
+  it('Check that the loading message is displayed while the search is pending', async () => {
+    // Never resolves: the search stays pending
+    const fetchKeywordsMock = jest.fn(() => new Promise<never>(() => {}))
+    render(
+      <I18nProvider i18n={i18n}>
+        <KeywordSearchAutocomplete
+          fetchKeywords={fetchKeywordsMock}
+          selectedVocabs={['vocab-test']}
+        />
+      </I18nProvider>,
+    )
+    const autocomplete = screen.getByRole('combobox')
+
+    fireEvent.change(autocomplete, { target: { value: 'abc' } })
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          i18n.t('document_details_page_keywords_input_options_loading'),
+        ),
+      ).toBeInTheDocument(),
+    )
+  })
+
+  it('Check that results of a previous search are not shown for a new one', async () => {
+    const fetchKeywordsMock = jest
+      .fn()
+      .mockResolvedValueOnce(keywordsResult('histoire'))
+      // The second search stays pending
+      .mockImplementationOnce(() => new Promise<never>(() => {}))
+    render(
+      <I18nProvider i18n={i18n}>
+        <KeywordSearchAutocomplete
+          fetchKeywords={fetchKeywordsMock}
+          selectedVocabs={['vocab-test']}
+        />
+      </I18nProvider>,
+    )
+    const autocomplete = screen.getByRole('combobox')
+
+    fireEvent.change(autocomplete, { target: { value: 'histoire' } })
+    await waitFor(() =>
+      expect(screen.getByText('histoire')).toBeInTheDocument(),
+    )
+
+    fireEvent.change(autocomplete, { target: { value: '' } })
+    fireEvent.change(autocomplete, { target: { value: 'droit' } })
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          i18n.t('document_details_page_keywords_input_options_loading'),
+        ),
+      ).toBeInTheDocument(),
+    )
+    expect(screen.queryByText('histoire')).not.toBeInTheDocument()
+  })
 })

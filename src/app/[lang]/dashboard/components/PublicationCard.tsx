@@ -46,14 +46,6 @@ const PublicationCard = ({
   const searchParams = useSearchParams()
   const [chartInstance, setChartInstance] = useState<ECharts | null>(null)
 
-  const oldestYear = useMemo(() => {
-    const years = Object.keys(data)
-      .map(Number)
-      .filter((year) => !Number.isNaN(year))
-    if (years.length == 0) return null
-    return Math.min(...years)
-  }, [data])
-
   const filteredData = useMemo(() => {
     const processedData = Object.entries(data)
       .map(([year, docs]) => {

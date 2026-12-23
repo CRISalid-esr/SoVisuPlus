@@ -36,6 +36,11 @@ type IdRefInfoBoxProps = {
   onReady?: () => void // called when data loaded or not found (ready for user decision)
 }
 
+// The user may save once the identifier is known to be free, unknown or unverifiable
+const isReady = (state: LoadState): boolean =>
+  state.status === 'not_found' ||
+  (state.status === 'loaded' && !state.data.usedByAnotherPerson)
+
 const IdRefInfoBox = ({
   idrefId,
   personUid,
@@ -43,38 +48,41 @@ const IdRefInfoBox = ({
   onReady,
 }: IdRefInfoBoxProps) => {
   const [expanded, setExpanded] = useState(forceOpen)
-  const [state, setState] = useState<LoadState>({ status: 'idle' })
+  // Forced open: the preview is fetched on mount, so it starts loading
+  const [state, setState] = useState<LoadState>(
+    forceOpen ? { status: 'loading' } : { status: 'idle' },
+  )
   const loadedIdRef = useRef<string | null>(null)
 
-  const load = async (id: string) => {
-    if (loadedIdRef.current === id) return
-    loadedIdRef.current = id
-    setState({ status: 'loading' })
+  const fetchPreview = async (id: string): Promise<LoadState> => {
     try {
       const query = personUid ? `?${new URLSearchParams({ personUid })}` : ''
       const res = await fetch(`/api/idref/${encodeURIComponent(id)}${query}`)
       if (res.status === 404) {
-        setState({ status: 'not_found' })
-        onReady?.()
-        return
+        return { status: 'not_found' }
       }
       if (!res.ok) {
-        setState({ status: 'error' })
-        return
+        return { status: 'error' }
       }
       const data: IdRefPersonPreview = await res.json()
-      setState({ status: 'loaded', data })
-      // An IdRef held by another person cannot be added: keep Save disabled
-      if (!data.usedByAnotherPerson) onReady?.()
+      return { status: 'loaded', data }
     } catch {
-      setState({ status: 'error' })
+      return { status: 'error' }
     }
+  }
+
+  const load = (id: string) => {
+    if (loadedIdRef.current === id) return
+    loadedIdRef.current = id
+    fetchPreview(id).then((fetched) => {
+      setState(fetched)
+      if (isReady(fetched)) onReady?.()
+    })
   }
 
   // When forced open, load immediately
   useEffect(() => {
     if (forceOpen) {
-      setExpanded(true)
       load(idrefId)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,7 +91,9 @@ const IdRefInfoBox = ({
   const handleChange = (_: React.SyntheticEvent, isExpanded: boolean) => {
     if (forceOpen) return
     setExpanded(isExpanded)
-    if (isExpanded) load(idrefId)
+    if (!isExpanded || loadedIdRef.current === idrefId) return
+    setState({ status: 'loading' })
+    load(idrefId)
   }
 
   return (

@@ -185,7 +185,6 @@ export const halDomainTree: HalDomainNode[] = ${asTS(halDomainTree)};
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true })
   fs.writeFileSync(OUT_FILE, out, 'utf-8')
 
-  // eslint-disable-next-line no-console
   console.log(
     `Generated HAL domains: ${Object.keys(halDomainsByCode).length} -> ${path.relative(
       process.cwd(),
@@ -195,7 +194,6 @@ export const halDomainTree: HalDomainNode[] = ${asTS(halDomainTree)};
 }
 
 main().catch((e) => {
-  // eslint-disable-next-line no-console
   console.error(e)
   process.exit(1)
 })

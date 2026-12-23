@@ -110,17 +110,21 @@ const SearchInput: React.FC = () => {
   )
 
   // On the account page, only search for people (not organizations)
-  const [searchTags, setSearchTags] = useState<IAutoCompleteGroupTag[]>(allTags)
-
-  useEffect(() => {
-    if (isAccountPage) {
-      setSearchTags([
-        { label: t`sidebar_search_people`, value: 'people', selected: true },
-      ])
-    } else {
-      setSearchTags(allTags)
-    }
-  }, [isAccountPage, allTags])
+  const defaultTags = useMemo<IAutoCompleteGroupTag[]>(
+    () =>
+      isAccountPage
+        ? [{ label: t`sidebar_search_people`, value: 'people', selected: true }]
+        : allTags,
+    [isAccountPage, allTags],
+  )
+  const [searchTags, setSearchTags] =
+    useState<IAutoCompleteGroupTag[]>(defaultTags)
+  // Back to the default tags when they change (page or language change)
+  const [handledDefaultTags, setHandledDefaultTags] = useState(defaultTags)
+  if (defaultTags !== handledDefaultTags) {
+    setHandledDefaultTags(defaultTags)
+    setSearchTags(defaultTags)
+  }
 
   const {
     fetchPeopleByName,
@@ -355,8 +359,6 @@ const SearchInput: React.FC = () => {
         <Box>{paperProps.children}</Box>
       </Paper>
     )
-
-    CustomPaper.displayName = 'CustomPaper'
 
     return CustomPaper
   }, [searchTags])

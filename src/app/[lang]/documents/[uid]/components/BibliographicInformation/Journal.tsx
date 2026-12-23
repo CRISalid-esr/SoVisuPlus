@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import useStore from '@/stores/global_store'
 import {
   Box,
@@ -16,7 +16,7 @@ import {
 import { useTheme } from '@mui/material/styles'
 
 const Journal = () => {
-  const titleRef = useRef(null)
+  const [titleEl, setTitleEl] = useState<HTMLButtonElement | null>(null)
   const [isPopperOpen, setIsPopperOpen] = useState(false)
   const theme = useTheme()
 
@@ -38,7 +38,7 @@ const Journal = () => {
         <Box>
           <Button
             variant='text'
-            ref={titleRef}
+            ref={setTitleEl}
             onClick={handleClick}
             sx={{ p: 0 }}
           >
@@ -47,7 +47,7 @@ const Journal = () => {
 
           <Popper
             open={isPopperOpen}
-            anchorEl={titleRef.current}
+            anchorEl={titleEl}
             placement='bottom-start'
             transition
             disablePortal

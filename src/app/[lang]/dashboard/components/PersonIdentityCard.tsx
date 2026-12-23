@@ -80,11 +80,11 @@ const PersonIdentityCard = ({ person }: { person: IAgent }) => {
     ? employer.getDisplayName(lang) || employer.acronym || ''
     : ''
 
-  const identifiersToDisplay = useMemo(() => {
-    return person
-      .getIdentifiers()
-      .filter((id) => IDENTIFIERS_TO_SHOW.includes(id.type))
-  }, [person.getIdentifiers()])
+  const identifiers = person.getIdentifiers()
+  const identifiersToDisplay = useMemo(
+    () => identifiers.filter((id) => IDENTIFIERS_TO_SHOW.includes(id.type)),
+    [identifiers],
+  )
 
   return (
     <Card

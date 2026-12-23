@@ -1,8 +1,7 @@
 'use client'
 
 import useStore from '@/stores/global_store'
-import React, { useEffect, useMemo, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import React, { useMemo, useState } from 'react'
 import {
   Alert,
   Box,
@@ -28,6 +27,7 @@ import LinkIcon from '@mui/icons-material/Link'
 import { PersonIdentifierType } from '@prisma/client'
 import { isPerson } from '@/types/Person'
 import IdentifierPill from './IdentifierPill'
+import { useClearUrlFeedback, useUrlFeedback } from './urlFeedback'
 import { contentCenteredSnackbarSx } from '@/app/[lang]/components/contentCenteredSnackbarSx'
 
 const IDHAL_S_REGEX = /^[a-z0-9-]+$/i
@@ -40,24 +40,22 @@ const HalControl = () => {
     ownPerspective,
     removePersonIdentifier,
   } = useStore((state) => state.user)
-  const searchParams = useSearchParams()
-  const router = useRouter()
 
   // When viewing another person's account, read their identifiers from currentPerspective
   const person =
     ownPerspective || !currentPerspective || !isPerson(currentPerspective)
       ? connectedUser?.person
       : currentPerspective
-  const identifiers = person?.getIdentifiers() ?? []
+  const identifiers = person?.getIdentifiers()
 
   const { halValue, halType, halLogin } = useMemo(() => {
-    const idHalS = identifiers.find(
+    const idHalS = identifiers?.find(
       (identifier) => identifier.type === PersonIdentifierType.idhals,
     )?.value
-    const idHalI = identifiers.find(
+    const idHalI = identifiers?.find(
       (identifier) => identifier.type === PersonIdentifierType.idhali,
     )?.value
-    const halLogin = identifiers.find(
+    const halLogin = identifiers?.find(
       (identifier) => identifier.type === PersonIdentifierType.hal_login,
     )?.value
 
@@ -102,24 +100,9 @@ const HalControl = () => {
     setOpen(true)
   }
 
-  useEffect(() => {
-    if (!ownPerspective) return
-    const success = searchParams.get('success')
-    const error = searchParams.get('error')
-
-    if (success && !success.startsWith('hal_')) return
-    if (error && !error.startsWith('hal_')) return
-
-    if (success) {
-      setSeverity('success')
-      setMessageKey(success)
-      setOpen(true)
-    } else if (error) {
-      setSeverity('error')
-      setMessageKey(error)
-      setOpen(true)
-    }
-  }, [searchParams, ownPerspective])
+  // Login redirect outcome (?success= / ?error=)
+  useUrlFeedback('hal_', ownPerspective, notify)
+  const clearUrlFeedback = useClearUrlFeedback()
 
   const hasAnyCapability =
     canAuthenticate || canAddUnauthenticated || canRemove || canValidate
@@ -136,13 +119,7 @@ const HalControl = () => {
 
   const handleClose = () => {
     setOpen(false)
-    const url = new URL(window.location.href)
-    if (!url.searchParams.has('success') && !url.searchParams.has('error')) {
-      return
-    }
-    url.searchParams.delete('success')
-    url.searchParams.delete('error')
-    router.replace(`${url.pathname}${url.search}`, { scroll: false })
+    clearUrlFeedback()
   }
 
   const renderMessage = () => {

@@ -25,6 +25,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import { buildDirectoryForest, StructureRow } from './directoryRows'
 import {
@@ -109,6 +110,20 @@ const StructureTreeItem = forwardRef<HTMLLIElement, TreeItemProps>(
   },
 )
 
+const subscribeToNothing = () => () => {}
+
+const readStoredPanelWidth = (): number => {
+  try {
+    const stored = Number(localStorage.getItem(PANEL_WIDTH_KEY))
+    if (Number.isFinite(stored) && stored > 0) {
+      return clampPanelWidth(stored)
+    }
+  } catch {
+    // Private mode or blocked storage: keep the default width.
+  }
+  return PANEL_WIDTH.default
+}
+
 /**
  * Master-detail Arborescence view: RichTreeView over the same forest as the
  * hierarchical table on the left, detail panel for the selected structure on
@@ -172,33 +187,28 @@ const StructureTreeExplorer = ({
   // walks the whole forest)
   const [filterQuery, setFilterQuery] = useState('')
   const preFilterExpanded = useRef<string[] | null>(null)
-  const selectedRef = useRef<string | null>(null)
-  selectedRef.current = selectedItem
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const [leftWidth, setLeftWidth] = useState<number>(PANEL_WIDTH.default)
+  // localStorage is unavailable during SSR (and hydration): the stored width
+  // applies once on the client, until the user resizes the panel.
+  const isClient = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  )
+  const [resizedWidth, setLeftWidth] = useState<number | null>(null)
+  const leftWidth =
+    resizedWidth ?? (isClient ? readStoredPanelWidth() : PANEL_WIDTH.default)
   const [dragging, setDragging] = useState(false)
 
-  // Read on mount only: localStorage is unavailable during SSR, so a lazy
-  // useState initializer would break hydration (cf. ThemeContext).
   useEffect(() => {
+    if (resizedWidth === null) return
     try {
-      const stored = Number(localStorage.getItem(PANEL_WIDTH_KEY))
-      if (Number.isFinite(stored) && stored > 0) {
-        setLeftWidth(clampPanelWidth(stored))
-      }
-    } catch {
-      // Private mode or blocked storage: keep the default width.
-    }
-  }, [])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(PANEL_WIDTH_KEY, String(leftWidth))
+      localStorage.setItem(PANEL_WIDTH_KEY, String(resizedWidth))
     } catch {
       // Nothing to do: the width simply won't be restored next time.
     }
-  }, [leftWidth])
+  }, [resizedWidth])
 
   useEffect(() => {
     const timeout = setTimeout(
@@ -220,11 +230,13 @@ const StructureTreeExplorer = ({
   )
 
   // While a filter is active, keep the ancestor chain of every match open.
-  useEffect(() => {
+  const [handledFiltered, setHandledFiltered] = useState(filtered)
+  if (filtered !== handledFiltered) {
+    setHandledFiltered(filtered)
     if (filtered) {
       setExpandedItems(filtered.expandedIds)
     }
-  }, [filtered])
+  }
 
   const selectNode = useCallback(
     (nodeId: string | null) => {
@@ -265,26 +277,26 @@ const StructureTreeExplorer = ({
   // selection already carries the uid, so the updates pushed by selectNode
   // (possibly on a non-first occurrence) don't bounce the selection around.
   const urlUid = searchParams.get('structure')
-  useEffect(() => {
-    if (!urlUid) {
-      return
-    }
+  const [handledUrl, setHandledUrl] = useState<{
+    urlUid: string | null
+    index: typeof index
+  } | null>(null)
+  if (handledUrl?.urlUid !== urlUid || handledUrl.index !== index) {
+    setHandledUrl({ urlUid, index })
     const current =
-      selectedRef.current !== null
-        ? index.rowByNodeId.get(selectedRef.current)
-        : undefined
-    if (current && (current.originalUid ?? current.uid) === urlUid) {
-      return
+      selectedItem !== null ? index.rowByNodeId.get(selectedItem) : undefined
+    const nodeId = urlUid ? index.firstNodeIdByUid.get(urlUid) : undefined
+    if (
+      urlUid &&
+      nodeId &&
+      !(current && (current.originalUid ?? current.uid) === urlUid)
+    ) {
+      setSelectedItem(nodeId)
+      setExpandedItems((prev) => [
+        ...new Set([...prev, ...ancestorsOf(nodeId, index.parentByNodeId)]),
+      ])
     }
-    const nodeId = index.firstNodeIdByUid.get(urlUid)
-    if (!nodeId) {
-      return
-    }
-    setSelectedItem(nodeId)
-    setExpandedItems((prev) => [
-      ...new Set([...prev, ...ancestorsOf(nodeId, index.parentByNodeId)]),
-    ])
-  }, [urlUid, index])
+  }
 
   // Report the selection to the page, which keeps a just-hidden structure on
   // screen until the user moves away from it. Only actual changes are
@@ -458,7 +470,7 @@ const StructureTreeExplorer = ({
               event.key === 'ArrowLeft'
                 ? -KEYBOARD_RESIZE_STEP
                 : KEYBOARD_RESIZE_STEP
-            setLeftWidth((prev) => clampPanelWidth(prev + delta))
+            setLeftWidth(clampPanelWidth(leftWidth + delta))
           }
         }}
         sx={{

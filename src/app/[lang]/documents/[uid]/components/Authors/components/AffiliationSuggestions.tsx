@@ -132,23 +132,22 @@ const AffiliationSuggestions = ({
   disabled,
   onAlign,
 }: AffiliationSuggestionsProps) => {
-  const [results, setResults] = useState<AureHalStructureDoc[]>([])
+  const [fetchedResults, setFetchedResults] = useState<AureHalStructureDoc[]>(
+    [],
+  )
   const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     const query = importedText.trim()
     // Affiliation suggestions search from a single character upwards.
-    if (query.length < 1) {
-      setResults([])
-      return
-    }
+    if (query.length < 1) return
     const controller = new AbortController()
     fetch(`/api/hal/structures?q=${encodeURIComponent(query)}`, {
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : { docs: [] }))
       .then((data: { docs?: AureHalStructureDoc[] }) =>
-        setResults(data.docs ?? []),
+        setFetchedResults(data.docs ?? []),
       )
       .catch(() => {
         /* suggestions are best-effort; ignore errors */
@@ -156,6 +155,8 @@ const AffiliationSuggestions = ({
     return () => controller.abort()
   }, [importedText])
 
+  // An empty text has no suggestions, whatever was fetched before
+  const results = importedText.trim().length < 1 ? [] : fetchedResults
   if (results.length === 0) return null
 
   // Suggestions with a ROR are shown first (stable otherwise).

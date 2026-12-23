@@ -36,6 +36,11 @@ type OrcidInfoBoxProps = {
   onReady?: () => void // called when data loaded or not found (ready for user decision)
 }
 
+// The user may save once the identifier is known to be free, unknown or unverifiable
+const isReady = (state: LoadState): boolean =>
+  state.status === 'not_found' ||
+  (state.status === 'loaded' && !state.data.usedByAnotherPerson)
+
 /**
  * ORCID public-profile preview for the manual ORCID confirmation flow — the
  * ORCID counterpart of IdRefInfoBox / HalInfoBox. Fetches /api/orcid/person and
@@ -48,39 +53,42 @@ const OrcidInfoBox = ({
   onReady,
 }: OrcidInfoBoxProps) => {
   const [expanded, setExpanded] = useState(forceOpen)
-  const [state, setState] = useState<LoadState>({ status: 'idle' })
+  // Forced open: the preview is fetched on mount, so it starts loading
+  const [state, setState] = useState<LoadState>(
+    forceOpen ? { status: 'loading' } : { status: 'idle' },
+  )
   const loadedRef = useRef<string | null>(null)
 
-  const load = async (id: string) => {
-    if (loadedRef.current === id) return
-    loadedRef.current = id
-    setState({ status: 'loading' })
+  const fetchPreview = async (id: string): Promise<LoadState> => {
     try {
       const query = personUid ? `?${new URLSearchParams({ personUid })}` : ''
       const res = await fetch(
         `/api/orcid/person/${encodeURIComponent(id)}${query}`,
       )
       if (res.status === 404) {
-        setState({ status: 'not_found' })
-        onReady?.()
-        return
+        return { status: 'not_found' }
       }
       if (!res.ok) {
-        setState({ status: 'error' })
-        return
+        return { status: 'error' }
       }
       const data: OrcidPersonPreview = await res.json()
-      setState({ status: 'loaded', data })
-      // An ORCID held by another person cannot be added: keep Save disabled
-      if (!data.usedByAnotherPerson) onReady?.()
+      return { status: 'loaded', data }
     } catch {
-      setState({ status: 'error' })
+      return { status: 'error' }
     }
+  }
+
+  const load = (id: string) => {
+    if (loadedRef.current === id) return
+    loadedRef.current = id
+    fetchPreview(id).then((fetched) => {
+      setState(fetched)
+      if (isReady(fetched)) onReady?.()
+    })
   }
 
   useEffect(() => {
     if (forceOpen) {
-      setExpanded(true)
       load(orcid)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,7 +97,9 @@ const OrcidInfoBox = ({
   const handleChange = (_: React.SyntheticEvent, isExpanded: boolean) => {
     if (forceOpen) return
     setExpanded(isExpanded)
-    if (isExpanded) load(orcid)
+    if (!isExpanded || loadedRef.current === orcid) return
+    setState({ status: 'loading' })
+    load(orcid)
   }
 
   const displayName = (d: OrcidPersonData) => {

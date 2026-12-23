@@ -65,7 +65,7 @@ function filterData({ data, yearRange, perimeterUids }: filteredDataParams) {
     }
     return acc
   }, {})
-  return Object.entries(processedData).map(([key, value]) => value)
+  return Object.entries(processedData).map(([, value]) => value)
 }
 
 export function useFilteredData({
@@ -95,9 +95,7 @@ function groupByCountry(filteredData: AffiliationData[]) {
     ([points, centers], feature) => {
       const country: Polygon | MultiPolygon | Feature<Polygon | MultiPolygon> =
         feature.geometry as
-          | Polygon
-          | MultiPolygon
-          | Feature<Polygon | MultiPolygon>
+          Polygon | MultiPolygon | Feature<Polygon | MultiPolygon>
       centers[feature.properties.name] = centerOfMass(country)
       points[feature.id] = filteredData.filter((data) => {
         const point: { type: 'Point'; coordinates: number[] } = {
@@ -144,7 +142,7 @@ function mergePoints(
     Math.min(80, BASE_GRID_SIZE / Math.pow(zoom ? zoom : 1, 0.6)),
   )
   return Object.entries(countryPoints)
-    .map(([countryId, points]) => {
+    .map(([, points]) => {
       const grid: Record<
         string,
         {
@@ -180,7 +178,7 @@ function mergePoints(
         }
       })
       return Object.entries(grid)
-        .map(([key, value]) => {
+        .map(([, value]) => {
           const longitude = value.coordinates[0] / value.count
           const latitude = value.coordinates[1] / value.count
           const convert = map.convertFromPixel({ geoIndex: 0 }, [
@@ -249,11 +247,13 @@ export function useHandleRoam(
   mergedFnRef: RefObject<(map: ECharts, zoom?: number) => Point[]>,
 ) {
   const zoomRef = useRef<number>(1.15)
-  return useMemo(
-    () =>
-      debounce(() => {
-        handleRoam(chartRef, zoomRef, mergedFnRef)
-      }, 150),
-    [chartRef, zoomRef, mergedFnRef],
-  )
+  const debouncedRef = useRef<(() => void) | null>(null)
+  // The debounced function is created on first call, outside render
+  return useCallback(() => {
+    debouncedRef.current ??= debounce(
+      () => handleRoam(chartRef, zoomRef, mergedFnRef),
+      150,
+    )
+    debouncedRef.current()
+  }, [chartRef, mergedFnRef])
 }

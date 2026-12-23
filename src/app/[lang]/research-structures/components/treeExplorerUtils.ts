@@ -1,4 +1,4 @@
-import { TreeViewBaseItem } from '@mui/x-tree-view/models'
+import { TreeViewDefaultItemModelProperties } from '@mui/x-tree-view/models'
 import { OrganizationCategory } from '@prisma/client'
 import { fuzzyMatch } from '@/utils/fuzzySearch/fuzzySearch'
 import { StructureRow } from './directoryRows'
@@ -97,7 +97,9 @@ export const filterForest = (
   }
 }
 
-export const buildTreeItems = (forest: StructureRow[]): TreeViewBaseItem[] =>
+export const buildTreeItems = (
+  forest: StructureRow[],
+): TreeViewDefaultItemModelProperties[] =>
   forest.map((node) => ({
     id: node.uid,
     label: treeLabel(node),

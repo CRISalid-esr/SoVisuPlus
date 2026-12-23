@@ -224,8 +224,7 @@ const CollaborationMap = ({
         // from the current zoom, and zoom about the country's on-screen
         // position.
         const instance = chartRef.current?.getEchartsInstance() as
-          | ECharts
-          | undefined
+          ECharts | undefined
         if (!instance) return
         const px = instance.convertToPixel(
           { geoIndex: 0 },
@@ -266,11 +265,14 @@ const CollaborationMap = ({
    * Zooms about the centre of the map over 6 wheel ticks.
    * @param out boolean telling whether it must perform zoom out instead of in
    */
-  const zoomInOut = (out: boolean) => {
-    const map = chartRef.current?.getEchartsInstance() as ECharts | undefined
-    if (!map) return
-    smoothZoom(map.getWidth() / 2, map.getHeight() / 2, 6, out, 35)
-  }
+  const zoomInOut = useCallback(
+    (out: boolean) => {
+      const map = chartRef.current?.getEchartsInstance() as ECharts | undefined
+      if (!map) return
+      smoothZoom(map.getWidth() / 2, map.getHeight() / 2, 6, out, 35)
+    },
+    [smoothZoom],
+  )
 
   const navigateToDetailsPage = useCallback(
     (structures: { uid: string; name: string }[]): string => {
@@ -345,7 +347,7 @@ const CollaborationMap = ({
         enterable: true,
         //transitionDuration: 0.1,
         //hideDelay: 100,
-        position: function (point, params, dom, rect, size) {
+        position: function (point) {
           if (lockedPointRef.current) {
             return lockedPointRef.current
           }
@@ -427,7 +429,10 @@ const CollaborationMap = ({
                 number,
                 Record<
                   string,
-                  { name: string; documents: Record<string, DashboardDocumentData> }
+                  {
+                    name: string
+                    documents: Record<string, DashboardDocumentData>
+                  }
                 >,
               ]
               let html = `<div style="margin:0; padding: 0"><ul style="padding:0; margin: 0">`
@@ -435,7 +440,8 @@ const CollaborationMap = ({
               orgs.some((org, index) => {
                 //stop iteration after reaching 5th element of list and display number of remaining organization
                 if (index == 4) {
-                  const remainingDocs: Record<string, DashboardDocumentData> = {}
+                  const remainingDocs: Record<string, DashboardDocumentData> =
+                    {}
                   for (let i = index; i < orgs.length; i++) {
                     const orgDocs = orgs[i][1].documents
                     Object.entries(orgDocs).forEach(
@@ -478,6 +484,7 @@ const CollaborationMap = ({
       theme.palette.primary.dark,
       theme.palette.primary.light,
       theme.palette.primary.main,
+      zoomInOut,
     ],
   )
 

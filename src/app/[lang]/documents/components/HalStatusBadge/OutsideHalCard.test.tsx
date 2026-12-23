@@ -2,8 +2,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { I18nProvider } from '@lingui/react'
 import { i18n } from '@lingui/core'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
-import AttachFileIcon from '@mui/icons-material/AttachFile'
-import { t } from '@lingui/core/macro'
 import OutsideHalCard, {
   OutsideHalCardProps,
 } from '@/app/[lang]/documents/components/HalStatusBadge/OutsideHalCard'

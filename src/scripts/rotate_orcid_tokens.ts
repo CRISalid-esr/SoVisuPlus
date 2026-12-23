@@ -62,7 +62,6 @@ const main = async (): Promise<void> => {
     rotated += 1
   }
 
-  // eslint-disable-next-line no-console
   console.log(
     JSON.stringify({ scanned, rotated, skipped, primaryKid }, null, 2),
   )
@@ -70,7 +69,6 @@ const main = async (): Promise<void> => {
 
 main()
   .catch((err: unknown) => {
-    // eslint-disable-next-line no-console
     console.error(err)
     process.exitCode = 1
   })

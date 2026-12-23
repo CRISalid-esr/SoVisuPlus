@@ -31,7 +31,7 @@ import { parseStrArrayEnvVar } from '@/utils/parseStrArrayEnvVar'
 import QueryMode = Prisma.QueryMode
 import { PublicationIdentifier } from '@/types/PublicationIdentifier'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library'
-import { Literal, LiteralJson } from '@/types/Literal'
+import { Literal } from '@/types/Literal'
 import { AuthorityOrganizationDAO } from '@/lib/daos/AuthorityOrganizationDAO'
 import {
   halStatusFilterDependsOnDeposits,

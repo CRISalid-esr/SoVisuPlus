@@ -14,7 +14,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import { isPerson } from '@/types/Person'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import * as Lingui from '@lingui/core'
 import { ExtendedLanguageCode } from '@/types/ExtendLanguageCode'
 import { Contribution } from '@/types/Contribution'

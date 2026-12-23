@@ -1,4 +1,3 @@
-/* eslint-disable react/jsx-filename-extension */
 import { Components, Theme } from '@mui/material/styles'
 
 import Select from './Select'

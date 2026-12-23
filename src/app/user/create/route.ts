@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import * as process from 'node:process'
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   // CCSD cas returns users to /user/create unfortunately
   // if they choose to create HAL account.
   // So we have to handle this route to avoid a 404.

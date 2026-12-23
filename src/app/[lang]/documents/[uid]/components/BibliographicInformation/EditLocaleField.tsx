@@ -1,8 +1,6 @@
 import { Avatar, Box, IconButton, TextField, Tooltip } from '@mui/material'
-import { LanguageChips } from '@/components/LanguageChips'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Literal } from '@/types/Literal'
-import { useState } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { ExtendedLanguageCode } from '@/types/ExtendLanguageCode'
 import { useTheme } from '@mui/system'
@@ -10,9 +8,11 @@ import { useTheme } from '@mui/system'
 const EditLocaleField = ({
   literal,
   deleteLang,
+  updateValue,
 }: {
   literal: Literal
   deleteLang: (lang: ExtendedLanguageCode) => void
+  updateValue: (lang: ExtendedLanguageCode, value: string) => void
 }) => {
   const theme = useTheme()
   return (
@@ -44,7 +44,7 @@ const EditLocaleField = ({
       </Box>
       <TextField
         defaultValue={literal.value}
-        onChange={(event) => (literal.value = event.target.value)}
+        onChange={(event) => updateValue(literal.language, event.target.value)}
         sx={{ flex: 1 }}
       />
     </Box>

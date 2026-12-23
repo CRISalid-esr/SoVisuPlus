@@ -4,7 +4,6 @@ import {
   Button,
   Divider,
   Icon,
-  IconButton,
   InputAdornment,
   Link,
   Pagination,
@@ -14,13 +13,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useEffect, useMemo, useState } from 'react'
-import {
-  Add,
-  Help,
-  HelpOutlined,
-  InfoOutlined,
-  Search,
-} from '@mui/icons-material'
+import { Add, InfoOutlined, Search } from '@mui/icons-material'
 import {
   SuggestResponse,
   SuggestResponseSchema,
@@ -149,7 +142,8 @@ const KeywordSearchAutocomplete = ({
   const { _ } = useLingui()
   const [keywordInput, setKeywordInput] = useState<string>('')
   const [keywords, setKeywords] = useState<SuggestedKeywordsData[]>([])
-  const [loading, setLoading] = useState<boolean>(false)
+  // Search (input and vocabularies) the current keywords were fetched for
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const [fetchError, setFetchError] = useState<Error | null>(null)
   const [add, setAdd] = useState<boolean>(false)
   const [selectedKeyword, setSelectedKeyword] = useState<SuggestedKeyword>()
@@ -195,7 +189,7 @@ const KeywordSearchAutocomplete = ({
       try {
         await addConcepts([selectedKeyword.concept])
         setFeedbackMessage(defineMessage`keywords_concept_added_success`)
-      } catch (e) {
+      } catch {
         setFeedbackMessage(defineMessage`keywords_concept_added_failure`)
       } finally {
         setOpen(true)
@@ -207,33 +201,33 @@ const KeywordSearchAutocomplete = ({
     setOpen(false)
   }
 
+  // Suggestions are searched from 3 characters, in at least one vocabulary
+  const canSearch =
+    keywordInput.length >= 3 && !!selectedVocabs && selectedVocabs.length != 0
+  const searchKey = `${keywordInput}|${selectedVocabs?.join(',')}`
+  // Loading until the keywords match the current search: older ones stay hidden
+  const loading = canSearch && loadedKey !== searchKey
+
   useEffect(() => {
-    setLoading(true)
-    if (
-      keywordInput.length >= 3 &&
-      selectedVocabs &&
-      selectedVocabs?.length != 0
-    ) {
-      const handler = setTimeout(async () => {
-        try {
-          const data = await fetchKeywords(keywordInput, selectedVocabs)
-          setKeywords(data)
-        } catch (error) {
-          if (error instanceof Error) {
-            setFetchError(error)
-            setKeywords([])
-          }
-        }
-        setLoading(false)
-      }, 600)
-      return () => {
-        clearTimeout(handler)
+    if (!canSearch) return
+    let cancelled = false
+    const handler = setTimeout(async () => {
+      let data: SuggestedKeywordsData[] = []
+      try {
+        data = await fetchKeywords(keywordInput, selectedVocabs)
+      } catch (error) {
+        if (error instanceof Error && !cancelled) setFetchError(error)
       }
-    } else {
-      setKeywords([])
+      // A response for an outdated search is ignored
+      if (cancelled) return
+      setKeywords(data)
+      setLoadedKey(searchKey)
+    }, 600)
+    return () => {
+      cancelled = true
+      clearTimeout(handler)
     }
-    setLoading(false)
-  }, [fetchKeywords, keywordInput, selectedVocabs])
+  }, [canSearch, fetchKeywords, keywordInput, searchKey, selectedVocabs])
 
   useEffect(() => {
     if (fetchError) {
@@ -281,7 +275,7 @@ const KeywordSearchAutocomplete = ({
           setAdd(false)
           setKeywordInput(value)
         }}
-        options={keywords
+        options={(canSearch && !loading ? keywords : [])
           .sort((a, b) =>
             a.vocab.toLowerCase().localeCompare(b.vocab.toLowerCase()),
           )
@@ -311,7 +305,9 @@ const KeywordSearchAutocomplete = ({
           />
         )}
         renderGroup={(params) => {
-          const group = keywords.find((group) => group.vocab === params.group)
+          const group = (canSearch && !loading ? keywords : []).find(
+            (group) => group.vocab === params.group,
+          )
           return (
             group && (
               <Box
@@ -360,7 +356,7 @@ const KeywordSearchAutocomplete = ({
             )
           )
         }}
-        renderOption={(props, option, state, ownerState) => {
+        renderOption={(props, option) => {
           const { key, ...optionProps } = props
           return (
             <Box

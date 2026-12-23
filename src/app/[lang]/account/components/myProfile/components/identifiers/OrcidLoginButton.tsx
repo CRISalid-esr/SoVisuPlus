@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import React from 'react'
 import Image from 'next/image'
 import {
   Box,
@@ -19,6 +19,13 @@ import { Trans } from '@lingui/react'
 import * as Lingui from '@lingui/core'
 import { getRuntimeEnv } from '@/utils/runtimeEnv'
 import { OrcidScope } from '@/types/OrcidIdentifier'
+
+const PERMISSION_TEXT_BY_SCOPE: Partial<Record<OrcidScope, React.JSX.Element>> =
+  {
+    '/read-limited': <Trans id='orcid_permission_read_limited' />,
+    '/activities/update': <Trans id='orcid_permission_activities_update' />,
+    '/person/update': <Trans id='orcid_permission_person_update' />,
+  }
 
 export const OrcidLoginButton = ({
   orcidProvided,
@@ -42,14 +49,6 @@ export const OrcidLoginButton = ({
     '/person/update': t`orcid_scope_person_update`,
     '/activities/update': t`orcid_scope_activities_update`,
     '/authenticate': 'authenticate', // never shown; required for typing
-  }
-
-  const PERMISSION_TEXT_BY_SCOPE: Partial<
-    Record<OrcidScope, React.JSX.Element>
-  > = {
-    '/read-limited': <Trans id='orcid_permission_read_limited' />,
-    '/activities/update': <Trans id='orcid_permission_activities_update' />,
-    '/person/update': <Trans id='orcid_permission_person_update' />,
   }
 
   const TOOLTIP_SCOPE_LABEL: Partial<Record<OrcidScope, string>> = {
@@ -76,26 +75,27 @@ export const OrcidLoginButton = ({
   // - linked => reflect granted scopes
   // - not linked => default all checked
   const [selected, setSelected] = React.useState<Record<OrcidScope, boolean>>(
-    () => {
-      const base = Object.fromEntries(
-        optionalScopes.map((s) => [s, true]),
-      ) as Record<OrcidScope, boolean>
-      if (grantedScopes?.length) {
-        for (const s of optionalScopes) base[s] = grantedScopes.includes(s)
-      }
-      return base
-    },
+    () =>
+      Object.fromEntries(
+        optionalScopes.map((s) => [
+          s,
+          grantedScopes ? grantedScopes.includes(s) : true,
+        ]),
+      ) as Record<OrcidScope, boolean>,
   )
 
   // Sync when grantedScopes arrives/changes (e.g. after refresh)
-  useEffect(() => {
-    if (!grantedScopes) return
-    setSelected((prev) => {
-      const next = { ...prev }
-      for (const s of optionalScopes) next[s] = grantedScopes.includes(s)
-      return next
-    })
-  }, [grantedScopes, optionalScopes])
+  const [syncedScopes, setSyncedScopes] = React.useState(grantedScopes)
+  if (grantedScopes !== syncedScopes) {
+    setSyncedScopes(grantedScopes)
+    if (grantedScopes) {
+      setSelected((prev) => {
+        const next = { ...prev }
+        for (const s of optionalScopes) next[s] = grantedScopes.includes(s)
+        return next
+      })
+    }
+  }
 
   const anyOtherChecked = React.useMemo(
     () =>

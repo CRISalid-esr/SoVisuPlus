@@ -13,7 +13,7 @@ import {
 } from '@mui/material'
 import { t } from '@lingui/core/macro'
 import { Close } from '@mui/icons-material'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import useStore from '@/stores/global_store'
 import { Trans } from '@lingui/react'
 import MergeDialogDocument from '@/app/[lang]/documents/components/MergeDialogDocument'
@@ -42,7 +42,17 @@ const MergeDialog = ({
       ) as Record<string, boolean>,
     [initialSelectedDocuments],
   )
-  const [selectedDocs, setSelectedDocs] = useState<Record<string, boolean>>({})
+  const [selectedDocs, setSelectedDocs] = useState<Record<string, boolean>>(
+    selectedDocsInitialization,
+  )
+  // Select every document again when the documents to merge change
+  const [handledInitialization, setHandledInitialization] = useState(
+    selectedDocsInitialization,
+  )
+  if (selectedDocsInitialization !== handledInitialization) {
+    setHandledInitialization(selectedDocsInitialization)
+    setSelectedDocs(selectedDocsInitialization)
+  }
   const initialDocsData = useMemo(
     () =>
       documents.filter((document) =>
@@ -50,58 +60,66 @@ const MergeDialog = ({
       ),
     [initialSelectedDocuments, documents],
   )
-  const formattedData = useMemo(
-    () : {publicationDate:boolean, contributors:Record<string,boolean>, journal:boolean} => {
-      const contributorsOccurrence : Record<string, number> = {}
-      const formattedContributors : Record<string, boolean> = {}
-      const isSameDate : {date : string | null, isSame: boolean} = {date : initialDocsData[0] ? initialDocsData[0]?.publicationDate : null, isSame : true}
-      const hasAllJournal : {journal : Journal | undefined, hasAll : boolean} = {journal : initialDocsData[0] ? initialDocsData[0].journal : undefined, hasAll : true}
-      initialDocsData.forEach((doc) => {
-        if(isSameDate.date != doc.publicationDate){
-          isSameDate.isSame = false
+  const formattedData = useMemo((): {
+    publicationDate: boolean
+    contributors: Record<string, boolean>
+    journal: boolean
+  } => {
+    const contributorsOccurrence: Record<string, number> = {}
+    const formattedContributors: Record<string, boolean> = {}
+    const isSameDate: { date: string | null; isSame: boolean } = {
+      date: initialDocsData[0] ? initialDocsData[0]?.publicationDate : null,
+      isSame: true,
+    }
+    const hasAllJournal: { journal: Journal | undefined; hasAll: boolean } = {
+      journal: initialDocsData[0] ? initialDocsData[0].journal : undefined,
+      hasAll: true,
+    }
+    initialDocsData.forEach((doc) => {
+      if (isSameDate.date != doc.publicationDate) {
+        isSameDate.isSame = false
+      }
+      if (
+        (hasAllJournal.journal === undefined) !== (doc.journal === undefined) ||
+        hasAllJournal.journal?.title != doc.journal?.title
+      ) {
+        hasAllJournal.hasAll = false
+      }
+      doc.contributions.forEach((contributor) => {
+        const person = contributor.person
+        const { firstName, lastName } = person
+        let name = [firstName, lastName].filter(Boolean).join(' ')
+        if (name.match(/^\s*$/)) {
+          name = person.getDisplayName()
         }
-        if(((hasAllJournal.journal === undefined) !== (doc.journal === undefined)) || (hasAllJournal.journal?.title != doc.journal?.title)){
-          hasAllJournal.hasAll = false
-        }
-        doc.contributions.forEach(contributor => {
-          const person = contributor.person
-          const { firstName, lastName } = person
-          let name = [firstName, lastName].filter(Boolean).join(' ')
-          if (name.match(/^\s*$/)) {
-            name = person.getDisplayName()
-          }
-          formattedContributors[name] = false
-          contributorsOccurrence[name] ??= 0
-          contributorsOccurrence[name] += 1
-        })
+        formattedContributors[name] = false
+        contributorsOccurrence[name] ??= 0
+        contributorsOccurrence[name] += 1
       })
-      Object.entries(contributorsOccurrence).forEach(([key, value]) => {
-        formattedContributors[key] = (value !== initialDocsData.length)
-      })
-      console.log(formattedContributors)
-      return {publicationDate : isSameDate.isSame, contributors:formattedContributors, journal : hasAllJournal.hasAll}
-    },[initialDocsData]
-  )
+    })
+    Object.entries(contributorsOccurrence).forEach(([key, value]) => {
+      formattedContributors[key] = value !== initialDocsData.length
+    })
+    console.log(formattedContributors)
+    return {
+      publicationDate: isSameDate.isSame,
+      contributors: formattedContributors,
+      journal: hasAllJournal.hasAll,
+    }
+  }, [initialDocsData])
   const toggleSelection = useCallback(
     (uid: string) =>
       setSelectedDocs((prev) => ({ ...prev, [uid]: !prev[uid] })),
     [],
   )
-  const [nbDocs, setNbDocs] = useState<number>(initialSelectedDocuments.length)
+  const nbDocs = Object.values(selectedDocs).filter(Boolean).length
   const [checkAll, setCheckAll] = useState<boolean>(true)
-
-  useEffect(() => {
-    setSelectedDocs(selectedDocsInitialization)
-    setNbDocs(initialSelectedDocuments.length)
-  }, [selectedDocsInitialization, initialSelectedDocuments])
-
-  useEffect(() => {
-    const selection = Object.entries(selectedDocs).filter((doc) => doc[1])
-    const nbSelected = selection.length
-    const all = nbSelected == initialSelectedDocuments.length
-    setCheckAll(all)
-    setNbDocs(nbSelected)
-  }, [selectedDocs, initialSelectedDocuments])
+  // "Select all" follows the selection whenever it changes
+  const [handledSelection, setHandledSelection] = useState(selectedDocs)
+  if (selectedDocs !== handledSelection) {
+    setHandledSelection(selectedDocs)
+    setCheckAll(nbDocs == initialSelectedDocuments.length)
+  }
 
   return (
     <Dialog

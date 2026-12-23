@@ -1,5 +1,4 @@
 import {
-  Alert,
   Autocomplete,
   Avatar,
   Box,
@@ -24,7 +23,7 @@ import {
   DocumentField,
   DocumentLocalizableFieldKey,
 } from '@/app/[lang]/documents/[uid]/components/BibliographicInformation/BibliographicInformation'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import EditLocaleField from '@/app/[lang]/documents/[uid]/components/BibliographicInformation/EditLocaleField'
 import { Add, Check, Close } from '@mui/icons-material'
 import { Trans } from '@lingui/react/macro'
@@ -64,6 +63,11 @@ const EditLocaleText = ({
   const [values, setValues] = useState<Literal[]>(structuredClone(texts))
   const removeValue = (lang: ExtendedLanguageCode) => {
     setValues(values.filter((l) => l.language !== lang))
+  }
+  const updateValue = (lang: ExtendedLanguageCode, value: string) => {
+    setValues((prev) =>
+      prev.map((l) => (l.language === lang ? new Literal(value, lang) : l)),
+    )
   }
   const addValue = (lang: LanguageCode) => {
     setValues(
@@ -182,11 +186,6 @@ const EditLocaleText = ({
       }
     }
   }
-  useEffect(() => {
-    if (remainingLanguages.length == 0) {
-      setOpenLanguageMenu(null)
-    }
-  }, [remainingLanguages])
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 2 }}>
@@ -194,7 +193,11 @@ const EditLocaleText = ({
         {values.map((l) => {
           return (
             <Box key={l.language} sx={{ display: 'flex', flex: 1 }}>
-              <EditLocaleField literal={l} deleteLang={removeValue} />
+              <EditLocaleField
+                literal={l}
+                deleteLang={removeValue}
+                updateValue={updateValue}
+              />
             </Box>
           )
         })}
@@ -220,7 +223,7 @@ const EditLocaleText = ({
         </Tooltip>
         {remainingLanguages.length > 0 && (
           <Popper
-            open={!!openLanguageMenu}
+            open={!!openLanguageMenu && remainingLanguages.length > 0}
             anchorEl={openLanguageMenu}
             modifiers={[
               {

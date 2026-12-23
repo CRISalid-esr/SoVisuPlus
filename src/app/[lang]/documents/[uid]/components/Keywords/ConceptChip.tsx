@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import {
   Box,
   Button,
@@ -19,6 +19,7 @@ import { Trans } from '@lingui/react'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Concept } from '@/types/Concept'
 import UnknownVocab from '@/public/icons/unknown-vocab.png'
+import Image from 'next/image'
 import { CancelSharp } from '@mui/icons-material'
 import { VOCABS } from '@/lib/services/Vocabs'
 
@@ -30,8 +31,8 @@ type Props = {
 }
 
 const unknownVocabularyIcon = (
-  <img
-    src={UnknownVocab.src}
+  <Image
+    src={UnknownVocab}
     alt='Unknown'
     width={24}
     height={24}
@@ -43,7 +44,7 @@ const getVocabularyIcon = (vocab: string | null) => {
     const icon = VOCABS[vocab].icon
     return (
       // add margin right 1
-      <img
+      <Image
         src={icon}
         alt={vocab}
         width={24}
@@ -61,7 +62,7 @@ const ConceptChip = ({
   language,
   onRemoveConcepts,
 }: Props) => {
-  const chipRef = useRef<HTMLDivElement>(null)
+  const [chipEl, setChipEl] = useState<HTMLDivElement | null>(null)
   const [openPopper, setOpenPopper] = useState(false)
 
   const labels = group.getDisplayLabels(language)
@@ -110,7 +111,7 @@ const ConceptChip = ({
   return (
     <ClickAwayListener onClickAway={handleClose}>
       <Box display='inline-block'>
-        <Box onClick={handleToggle} role='button' ref={chipRef}>
+        <Box onClick={handleToggle} role='button' ref={setChipEl}>
           <Chip
             component='div'
             role='none'
@@ -139,7 +140,7 @@ const ConceptChip = ({
 
         <Popper
           open={openPopper}
-          anchorEl={chipRef.current}
+          anchorEl={chipEl}
           placement='bottom-start'
           transition
           disablePortal

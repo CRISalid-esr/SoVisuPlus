@@ -1,6 +1,6 @@
 'use client'
 import { Trans } from '@lingui/react/macro'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import useStore from '@/stores/global_store'
 import { useLingui } from '@lingui/react'
 import {
@@ -18,11 +18,26 @@ import { DocumentTypeLabels } from '../../../components/DocumentTypeLabels'
 import { DocumentTypeIcons } from '../../../components/DocumentTypeIcons'
 import { DocumentTypeService } from '@/lib/services/DocumentTypeService'
 import { RichTreeView } from '@mui/x-tree-view/RichTreeView'
-import type { TreeViewBaseItem, TreeViewItemId } from '@mui/x-tree-view'
+import type {
+  TreeViewDefaultItemModelProperties,
+  TreeViewItemId,
+} from '@mui/x-tree-view'
 import { useSession } from 'next-auth/react'
 import { abilityFromAuthzContext } from '@/app/auth/ability'
 import { PermissionAction } from '@/types/Permission'
 import { Can } from '@casl/react'
+import { MessageDescriptor } from '@lingui/core'
+
+const buildTree = (
+  t: DocumentType,
+  translate: (descriptor: MessageDescriptor) => string,
+): TreeViewDefaultItemModelProperties => ({
+  id: t as unknown as TreeViewItemId,
+  label: translate(DocumentTypeLabels[t]),
+  children: DocumentTypeService.childrenOf(t).map((child) =>
+    buildTree(child, translate),
+  ),
+})
 
 const Type = () => {
   const { _ } = useLingui()
@@ -36,19 +51,10 @@ const Type = () => {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
   const [pendingType, setPendingType] = useState<DocumentType | null>(null)
 
-  const buildTree = useCallback(
-    (t: DocumentType): TreeViewBaseItem => ({
-      id: t as unknown as TreeViewItemId,
-      label: _(DocumentTypeLabels[t]),
-      children: DocumentTypeService.childrenOf(t).map(buildTree),
-    }),
-    [_],
-  )
-
-  const items: TreeViewBaseItem[] = useMemo(() => {
+  const items: TreeViewDefaultItemModelProperties[] = useMemo(() => {
     const roots = DocumentTypeService.childrenOf(DocumentType.Document)
-    return roots.map(buildTree)
-  }, [buildTree])
+    return roots.map((t) => buildTree(t, _))
+  }, [_])
   const currentType = selectedDocument?.documentType
 
   const defaultExpandedItems = useMemo(() => {

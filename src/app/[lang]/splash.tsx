@@ -8,7 +8,6 @@ import { useTheme } from '@mui/material/styles'
 import { Link } from '@mui/material'
 import * as Lingui from '@lingui/core'
 import { ThemeLocales } from '@/types/ThemeLocales'
-import { useRouter } from 'next/navigation'
 import { getRuntimeEnv } from '@/utils/runtimeEnv'
 
 export type Props = {
@@ -76,6 +75,7 @@ const Splash = ({ images }: Props) => {
             alignItems='center'
           >
             <Box mb={7}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={images.logoUrl}
                 alt='Organisation logo'

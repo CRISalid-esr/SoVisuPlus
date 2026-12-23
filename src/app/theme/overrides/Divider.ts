@@ -1,5 +1,3 @@
-/* eslint-disable react/destructuring-assignment */
-
 /**
  * @link https://mui.com/customization/theme-components/#default-props
  *

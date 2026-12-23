@@ -26,7 +26,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { WordstreamTopic } from '@/types/WordStream'
 import PublicationCard from '@/app/[lang]/dashboard/components/PublicationCard'
 import AgentIdentityCard from '@/app/[lang]/dashboard/components/AgentIdentityCard'
-import { PersonIdentifierType as DbPersonIdentifierType } from '@prisma/client'
 import CollaborationMap from '@/app/[lang]/dashboard/components/CollaborationMap/CollaborationMap'
 import { DashboardDocumentData } from '@/types/DashboardDocumentData'
 
@@ -34,9 +33,30 @@ const DEFAULT_TOP_N = 10
 const DEFAULT_MIN_FONT = 15
 const DEFAULT_MAX_FONT = 30
 
-const DashboardPage = () => {
+const DashboardHeaderTitle = ({
+  i18nMessage,
+}: {
+  i18nMessage: MessageDescriptor
+}) => {
   const theme = useTheme()
   const { _ } = useLingui()
+  return (
+    <Typography
+      sx={{
+        color: theme.palette.primary.main,
+        fontSize: theme.utils.pxToRem(20),
+        fontStyle: 'normal',
+        fontWeight: theme.typography.fontWeightRegular,
+        lineHeight: 'normal',
+      }}
+    >
+      {_(i18nMessage)}
+    </Typography>
+  )
+}
+
+const DashboardPage = () => {
+  const theme = useTheme()
   const { currentPerspective } = useStore((state) => state.user)
   const {
     yearRange,
@@ -69,14 +89,25 @@ const DashboardPage = () => {
   const wordstreamSvgRef = useRef<SVGSVGElement | null>(null)
   const [wordstreamRendered, setWordstreamRendered] = useState(false)
 
-  // Reset controls when perspective changes (year range is handled by the
-  // dashboard store via initYearRangeForPerspective in the fetch effect)
-  useEffect(() => {
+  // On perspective change, reset the controls (the year range is handled by the
+  // dashboard store via initYearRangeForPerspective in the fetch effect) and drop
+  // the previous perspective's data, so it is never shown under the new
+  // perspective's name, even if the requests below fail.
+  const perspectiveKey = `${entityType}:${uid}:${currentYear}`
+  const [handledPerspectiveKey, setHandledPerspectiveKey] =
+    useState(perspectiveKey)
+  if (perspectiveKey !== handledPerspectiveKey) {
+    setHandledPerspectiveKey(perspectiveKey)
     setPendingWSTopN(DEFAULT_TOP_N)
     setPendingWSFontRange([DEFAULT_MIN_FONT, DEFAULT_MAX_FONT])
     setAppliedWSTopN(DEFAULT_TOP_N)
     setAppliedWSFontRange([DEFAULT_MIN_FONT, DEFAULT_MAX_FONT])
-  }, [uid, entityType, currentYear])
+    if (entityType && uid) {
+      setDocuments({})
+      setPerimeterUids([])
+      setOldestYear(null)
+    }
+  }
 
   // Year range bounds: the oldest publication year of the perspective sets the
   // selectable years and the default range (last five years).
@@ -84,11 +115,6 @@ const DashboardPage = () => {
     const contributorUid = uid
     const contributorType = entityType
     if (!contributorType || !contributorUid) return
-    // Drop the previous perspective's data so it is never shown under the new
-    // perspective's name, even if the requests below fail.
-    setDocuments({})
-    setPerimeterUids([])
-    setOldestYear(null)
     const controller = new AbortController()
     const fetchOldestYear = async () => {
       setLoading(true)
@@ -163,24 +189,6 @@ const DashboardPage = () => {
     setAppliedWSTopN(pendingWSTopN)
     setAppliedWSFontRange(pendingWSFontRange)
   }
-
-  const DashboardHeaderTitle = ({
-    i18nMessage,
-  }: {
-    i18nMessage: MessageDescriptor
-  }) => (
-    <Typography
-      sx={{
-        color: theme.palette.primary.main,
-        fontSize: theme.utils.pxToRem(20),
-        fontStyle: 'normal',
-        fontWeight: theme.typography.fontWeightRegular,
-        lineHeight: 'normal',
-      }}
-    >
-      {_(i18nMessage)}
-    </Typography>
-  )
 
   const canShowWordstream = Boolean(uid && entityType)
 

@@ -1,6 +1,5 @@
 import useStore from '@/stores/global_store'
-import React, { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import React, { useState } from 'react'
 import {
   Alert,
   Box,
@@ -30,6 +29,7 @@ import LinkIcon from '@mui/icons-material/Link'
 import { PersonIdentifierType as DbPersonIdentifierType } from '@prisma/client'
 import { isPerson } from '@/types/Person'
 import { contentCenteredSnackbarSx } from '@/app/[lang]/components/contentCenteredSnackbarSx'
+import { useClearUrlFeedback, useUrlFeedback } from './urlFeedback'
 
 const ORCID_REGEX = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i
 
@@ -40,8 +40,6 @@ const OrcidControl = () => {
     ownPerspective,
     removePersonIdentifier,
   } = useStore((state) => state.user)
-  const searchParams = useSearchParams()
-  const router = useRouter()
 
   // When viewing another person's account, read their identifiers from currentPerspective
   const person =
@@ -81,24 +79,9 @@ const OrcidControl = () => {
     setOpen(true)
   }
 
-  useEffect(() => {
-    if (!ownPerspective) return
-    const success = searchParams.get('success')
-    const error = searchParams.get('error')
-
-    if (success && !success.startsWith('orcid_')) return
-    if (error && !error.startsWith('orcid_')) return
-
-    if (success) {
-      setSeverity('success')
-      setMessageKey(success)
-      setOpen(true)
-    } else if (error) {
-      setSeverity('error')
-      setMessageKey(error)
-      setOpen(true)
-    }
-  }, [searchParams, ownPerspective])
+  // Login redirect outcome (?success= / ?error=)
+  useUrlFeedback('orcid_', ownPerspective, notify)
+  const clearUrlFeedback = useClearUrlFeedback()
 
   const hasAnyCapability =
     canAuthenticate || canAddUnauthenticated || canRemove || canValidate
@@ -118,13 +101,7 @@ const OrcidControl = () => {
 
   const handleClose = () => {
     setOpen(false)
-    const url = new URL(window.location.href)
-    if (!url.searchParams.has('success') && !url.searchParams.has('error')) {
-      return
-    }
-    url.searchParams.delete('success')
-    url.searchParams.delete('error')
-    router.replace(`${url.pathname}${url.search}`, { scroll: false })
+    clearUrlFeedback()
   }
 
   const renderMessage = () => {
