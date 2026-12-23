@@ -89,14 +89,25 @@ const DashboardPage = () => {
   const wordstreamSvgRef = useRef<SVGSVGElement | null>(null)
   const [wordstreamRendered, setWordstreamRendered] = useState(false)
 
-  // Reset controls when perspective changes (year range is handled by the
-  // dashboard store via initYearRangeForPerspective in the fetch effect)
-  useEffect(() => {
+  // On perspective change, reset the controls (the year range is handled by the
+  // dashboard store via initYearRangeForPerspective in the fetch effect) and drop
+  // the previous perspective's data, so it is never shown under the new
+  // perspective's name, even if the requests below fail.
+  const perspectiveKey = `${entityType}:${uid}:${currentYear}`
+  const [handledPerspectiveKey, setHandledPerspectiveKey] =
+    useState(perspectiveKey)
+  if (perspectiveKey !== handledPerspectiveKey) {
+    setHandledPerspectiveKey(perspectiveKey)
     setPendingWSTopN(DEFAULT_TOP_N)
     setPendingWSFontRange([DEFAULT_MIN_FONT, DEFAULT_MAX_FONT])
     setAppliedWSTopN(DEFAULT_TOP_N)
     setAppliedWSFontRange([DEFAULT_MIN_FONT, DEFAULT_MAX_FONT])
-  }, [uid, entityType, currentYear])
+    if (entityType && uid) {
+      setDocuments({})
+      setPerimeterUids([])
+      setOldestYear(null)
+    }
+  }
 
   // Year range bounds: the oldest publication year of the perspective sets the
   // selectable years and the default range (last five years).
@@ -104,11 +115,6 @@ const DashboardPage = () => {
     const contributorUid = uid
     const contributorType = entityType
     if (!contributorType || !contributorUid) return
-    // Drop the previous perspective's data so it is never shown under the new
-    // perspective's name, even if the requests below fail.
-    setDocuments({})
-    setPerimeterUids([])
-    setOldestYear(null)
     const controller = new AbortController()
     const fetchOldestYear = async () => {
       setLoading(true)

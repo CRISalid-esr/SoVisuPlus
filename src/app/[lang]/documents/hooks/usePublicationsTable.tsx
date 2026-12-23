@@ -49,7 +49,7 @@ import {
 import { searchFieldProps } from '@/components/searchFieldProps'
 import { LanguageChips } from '@/components/LanguageChips'
 import ContributorNames from '@/app/[lang]/documents/components/ContributorNames'
-import dayjs, { Dayjs } from 'dayjs'
+import dayjs from 'dayjs'
 import { LocaleDateFormats } from '@/types/LocaleDateFormats'
 import HalStatusCell from '@/app/[lang]/documents/components/HalStatusCell'
 import HalStatusCellBadge, {
@@ -489,8 +489,6 @@ export const usePublicationsTable = (
     readInitialConceptsFilter,
   )
 
-  const [yearsFilter, setYearsFilter] = useState<Dayjs[]>([])
-
   const initialPagination = useMemo(() => {
     const pagination = readInitialPagination()
     return { pageIndex: pagination.pageIndex, pageSize: pagination.pageSize }
@@ -537,6 +535,9 @@ export const usePublicationsTable = (
     // Open-ended period starting on an exact day (YYYY-MM-DD)
     const from = searchParams.get('from')
     if (years || from) {
+      // One-shot consumption of link parameters, removed from the URL below; it
+      // must run after the perspective-change reset of the same commit (see above)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStructuresFilter(structures)
       const formattedYears = years
         ? years
@@ -564,7 +565,16 @@ export const usePublicationsTable = (
         setGlobalFilter('')
         setPagination((previous) => ({ ...previous, pageIndex: 0 }))
       } else {
-        setYearsFilter(formattedYears)
+        // Set the date filter, keeping the others
+        setColumnFilters((previous) =>
+          previous.some((filter) => filter.id === 'date')
+            ? previous.map((filter) =>
+                filter.id === 'date'
+                  ? ({ id: filter.id, value: formattedYears } as ColumnFilter)
+                  : filter,
+              )
+            : [...previous, { id: 'date', value: formattedYears }],
+        )
       }
       const params = new URLSearchParams(searchParams.toString())
       params.delete('years')
@@ -575,40 +585,14 @@ export const usePublicationsTable = (
       params.delete('concepts')
       router.replace(`/${lang}/documents?${params}`)
     }
-  }, [currentPerspective, lang, router, searchParams, selectedTab])
-
-  useEffect(() => {
-    const yearsFilterSet = yearsFilter.length > 0
-    if (yearsFilterSet) {
-      const dateFilter:
-        { id: 'date'; value: [string | null, string | null] } | undefined =
-        columnFilters.find((filter) => filter.id === 'date') as {
-          id: 'date'
-          value: [string | null, string | null]
-        }
-      if (dateFilter) {
-        const newColumnFilters = columnFilters.map((filter) => {
-          if (filter.id == 'date') {
-            return {
-              id: filter.id,
-              value: yearsFilter,
-            } as ColumnFilter
-          } else {
-            return filter
-          }
-        })
-        setColumnFilters(newColumnFilters)
-      } else {
-        setColumnFilters((prev) => [
-          ...prev,
-          { id: 'date', value: yearsFilter },
-        ])
-      }
-      setYearsFilter([])
-    }
-    // setColumnFilters is bound to the selected tab, so a stale copy would
-    // write these filters onto the wrong tab.
-  }, [columnFilters, yearsFilter, setColumnFilters])
+  }, [
+    currentPerspective,
+    lang,
+    router,
+    searchParams,
+    selectedTab,
+    setColumnFilters,
+  ])
 
   // Each tab is its own result set with its own page count, so keeping the
   // page index across a switch would land on an out-of-range page. The ref

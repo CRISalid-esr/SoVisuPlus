@@ -3,8 +3,7 @@
 import React, {
   createContext,
   useContext,
-  useState,
-  useEffect,
+  useSyncExternalStore,
   ReactNode,
 } from 'react'
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles'
@@ -39,46 +38,51 @@ interface ThemeProviderProps {
   children: ReactNode
 }
 
+const THEME_STORAGE_KEY = 'theme-mode'
+const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
+
+// The saved theme preference, read from localStorage. The server (and hydration)
+// sees 'system': the saved value applies right after, without a hydration mismatch.
+const savedThemeListeners = new Set<() => void>()
+const subscribeSavedTheme = (onChange: () => void) => {
+  savedThemeListeners.add(onChange)
+  return () => {
+    savedThemeListeners.delete(onChange)
+  }
+}
+const readSavedTheme = (): ThemeModeType => {
+  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY)
+  return savedTheme && savedTheme in ThemeMode
+    ? (savedTheme as ThemeModeType)
+    : 'system'
+}
+
+// The system color scheme, following its changes
+const subscribeSystemTheme = (onChange: () => void) => {
+  const mediaQuery = window.matchMedia(DARK_SCHEME_QUERY)
+  mediaQuery.addEventListener('change', onChange)
+  return () => mediaQuery.removeEventListener('change', onChange)
+}
+const readSystemTheme = (): 'light' | 'dark' =>
+  window.matchMedia(DARK_SCHEME_QUERY).matches ? 'dark' : 'light'
+
 export const ThemeProvider = ({ children }: ThemeProviderProps) => {
-  const [currentTheme, setCurrentTheme] = useState<ThemeModeType>('system')
-  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light')
-
-  // Update resolved theme based on system preference or user selection
-  useEffect(() => {
-    const handleSystemThemeChange = () => {
-      if (currentTheme === 'system') {
-        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-        setResolvedTheme(isDark ? 'dark' : 'light')
-      }
-    }
-
-    handleSystemThemeChange() // Initialize on mount
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    mediaQuery.addEventListener('change', handleSystemThemeChange)
-
-    return () =>
-      mediaQuery.removeEventListener('change', handleSystemThemeChange)
-  }, [currentTheme])
-
-  // Restore theme preference from localStorage
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme-mode')
-    if (savedTheme && savedTheme in ThemeMode) {
-      setCurrentTheme(savedTheme as ThemeModeType)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (currentTheme !== 'system') {
-      setResolvedTheme(currentTheme)
-    }
-  }, [currentTheme])
+  const currentTheme = useSyncExternalStore(
+    subscribeSavedTheme,
+    readSavedTheme,
+    () => 'system' as const,
+  )
+  const systemTheme = useSyncExternalStore(
+    subscribeSystemTheme,
+    readSystemTheme,
+    () => 'light' as const,
+  )
+  const resolvedTheme = currentTheme === 'system' ? systemTheme : currentTheme
 
   // Persist only on explicit user choice, so a remount cannot overwrite it
   const setTheme = (theme: ThemeModeType) => {
-    localStorage.setItem('theme-mode', theme)
-    setCurrentTheme(theme)
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+    savedThemeListeners.forEach((onChange) => onChange())
   }
 
   const theme = resolvedTheme === ThemeMode.light ? lightTheme : darkTheme
