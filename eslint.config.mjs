@@ -31,12 +31,6 @@ export default defineConfig([
     rules: {
       'react/prop-types': 'off',
       '@typescript-eslint/explicit-module-boundary-types': 'off',
-      // React Compiler rules from react-hooks v7: warnings until the existing violations are fixed
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/refs': 'warn',
-      'react-hooks/static-components': 'warn',
-      'react-hooks/immutability': 'warn',
-      'react-hooks/use-memo': 'warn',
     },
   },
   prettier,
