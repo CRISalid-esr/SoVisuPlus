@@ -23,7 +23,7 @@ import {
   DocumentField,
   DocumentLocalizableFieldKey,
 } from '@/app/[lang]/documents/[uid]/components/BibliographicInformation/BibliographicInformation'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import EditLocaleField from '@/app/[lang]/documents/[uid]/components/BibliographicInformation/EditLocaleField'
 import { Add, Check, Close } from '@mui/icons-material'
 import { Trans } from '@lingui/react/macro'
@@ -186,11 +186,6 @@ const EditLocaleText = ({
       }
     }
   }
-  useEffect(() => {
-    if (remainingLanguages.length == 0) {
-      setOpenLanguageMenu(null)
-    }
-  }, [remainingLanguages])
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 2 }}>
@@ -228,7 +223,7 @@ const EditLocaleText = ({
         </Tooltip>
         {remainingLanguages.length > 0 && (
           <Popper
-            open={!!openLanguageMenu}
+            open={!!openLanguageMenu && remainingLanguages.length > 0}
             anchorEl={openLanguageMenu}
             modifiers={[
               {

@@ -22,22 +22,19 @@ const HalProfileSuggestions = ({
   disabled,
   onConfirm,
 }: HalProfileSuggestionsProps) => {
-  const [results, setResults] = useState<AureHalAuthorDoc[]>([])
+  const [fetchedResults, setFetchedResults] = useState<AureHalAuthorDoc[]>([])
   const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     const query = displayName.trim()
-    if (!query) {
-      setResults([])
-      return
-    }
+    if (!query) return
     const controller = new AbortController()
     fetch(`/api/hal/author-suggestions?q=${encodeURIComponent(query)}`, {
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : { docs: [] }))
       .then((data: { docs?: AureHalAuthorDoc[] }) =>
-        setResults(data.docs ?? []),
+        setFetchedResults(data.docs ?? []),
       )
       .catch(() => {
         /* suggestions are best-effort; ignore errors */
@@ -45,6 +42,8 @@ const HalProfileSuggestions = ({
     return () => controller.abort()
   }, [displayName])
 
+  // An empty name has no suggestions, whatever was fetched before
+  const results = displayName.trim() ? fetchedResults : []
   if (results.length === 0) return null
 
   return (

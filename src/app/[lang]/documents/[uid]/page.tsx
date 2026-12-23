@@ -98,6 +98,9 @@ const DocumentDetailsPage = () => {
   useEffect(() => {
     const tab = searchParams.get('tab')
     if (tab) {
+      // The tab switches after the navigation, outside its transition: the Sources
+      // table (material-react-table) warns when first rendered inside a router transition
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedTab(tab)
     }
   }, [searchParams])

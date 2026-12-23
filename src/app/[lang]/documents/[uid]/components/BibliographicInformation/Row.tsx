@@ -1,6 +1,6 @@
 import { Box, TableCell, TableRow } from '@mui/material'
 import * as Lingui from '@lingui/core'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { getLocalizedValue } from '@/utils/getLocalizedValue'
 import { LanguageChips } from '@/components/LanguageChips'
@@ -16,37 +16,18 @@ import styles from './Row.module.css'
 const Row = ({ field }: { field: DocumentField }) => {
   const lang = Lingui.i18n.locale as ExtendedLanguageCode
   const [selectedLang, setSelectedLang] = useState<string>(lang)
-  const [content, setContent] = useState('')
   const [displayEdit, setDisplayEdit] = useState(false)
   const { selectedDocument } = useStore((state) => state.document)
 
-  useEffect(() => {
-    if (!field.hasLanguageSelector) {
-      return
-    }
-
-    const supportedLocales =
-      process.env.NEXT_PUBLIC_SUPPORTED_LOCALES?.split(',') || []
-
-    const { language, value } = getLocalizedValue(
-      selectedDocument?.[field.value as DocumentLocalizableFieldKey] ?? [],
-      selectedLang,
-      supportedLocales,
-      field.noContentAvailableMessage || '',
-    )
-
-    if (language !== selectedLang) {
-      setSelectedLang(language)
-    }
-
-    setContent(value)
-  }, [
-    selectedLang,
-    selectedDocument,
-    field.hasLanguageSelector,
-    field.value,
-    field.noContentAvailableMessage,
-  ])
+  // Text in the selected language, or in the fallback language when missing
+  const { language: shownLang, value: content } = field.hasLanguageSelector
+    ? getLocalizedValue(
+        selectedDocument?.[field.value as DocumentLocalizableFieldKey] ?? [],
+        selectedLang,
+        process.env.NEXT_PUBLIC_SUPPORTED_LOCALES?.split(',') || [],
+        field.noContentAvailableMessage || '',
+      )
+    : { language: selectedLang, value: '' }
 
   const handleLanguageChange = (lang: string) => {
     setSelectedLang(lang)
@@ -65,7 +46,7 @@ const Row = ({ field }: { field: DocumentField }) => {
                   field.value as DocumentLocalizableFieldKey
                 ] ?? []
               }
-              selectedLang={selectedLang}
+              selectedLang={shownLang}
               onLanguageSelect={handleLanguageChange}
               isInline
             />

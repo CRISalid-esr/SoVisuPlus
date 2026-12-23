@@ -21,9 +21,7 @@ export type HalSearchState<T> = {
  */
 export function useDebouncedHalSearch<T>(
   endpoint:
-    | '/api/hal/authors'
-    | '/api/hal/structures'
-    | '/api/hal/institutions',
+    '/api/hal/authors' | '/api/hal/structures' | '/api/hal/institutions',
 ): HalSearchState<T> {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -31,20 +29,26 @@ export function useDebouncedHalSearch<T>(
   const [error, setError] = useState(false)
   const [results, setResults] = useState<T[]>([])
 
-  useEffect(() => {
-    const query = input.trim()
-    if (query.length < MIN_CHARS) {
-      setLoading(false)
-      setError(false)
-      setEmpty(false)
-      setResults([])
-      return
-    }
-
-    const controller = new AbortController()
-    setLoading(true)
+  // Reset or start the search state as the user types; the effect runs the search
+  const changeInput = (value: string) => {
+    // Same value: the effect won't rerun, so leave the state as is
+    if (value === input) return
+    setInput(value)
     setError(false)
     setEmpty(false)
+    if (value.trim().length < MIN_CHARS) {
+      setLoading(false)
+      setResults([])
+    } else {
+      setLoading(true)
+    }
+  }
+
+  useEffect(() => {
+    const query = input.trim()
+    if (query.length < MIN_CHARS) return
+
+    const controller = new AbortController()
 
     const handler = setTimeout(async () => {
       try {
@@ -73,5 +77,5 @@ export function useDebouncedHalSearch<T>(
     }
   }, [input, endpoint])
 
-  return { input, setInput, loading, empty, error, results }
+  return { input, setInput: changeInput, loading, empty, error, results }
 }
