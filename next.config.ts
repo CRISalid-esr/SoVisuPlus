@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   // for docker https://github.com/vercel/next.js/tree/canary/examples/with-docker
   output: 'standalone',
   reactStrictMode: true,
+  // Automatic memoization of components and hooks (requires babel-plugin-react-compiler)
+  reactCompiler: true,
   // Excludes test files from the build type-check (dev dependencies are absent in Docker)
   typescript: {
     tsconfigPath: 'tsconfig.build.json',

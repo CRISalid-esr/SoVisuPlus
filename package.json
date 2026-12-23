@@ -87,6 +87,7 @@
     "adm-zip": "^0.6.1",
     "amqplib": "^2.0.1",
     "async-sema": "^3.1.1",
+    "babel-plugin-react-compiler": "^1.0.0",
     "concurrently": "^9.2.5",
     "cross-env": "^7.0.3",
     "dayjs": "^1.11.13",
